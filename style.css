@@ -1,0 +1,3421 @@
+/* ===========================================================================
+   style.css — prototype-only styles (not shared elsewhere).
+   Base page content + the AI activity panel (chat tab) drawer contents.
+   Uses design tokens from shared/crm-shell.css (--drawer-width,
+   --drawer-shadow, --easing, --ai*, --text*, --stroke).
+   =========================================================================== */
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* Local override — .section-wrapper's 16px padding lives in the shared
+   crm-shell.css used by every page; bump it here so only this prototype's
+   content area gets the roomier 32px, not the whole shell. */
+.section-wrapper {
+  padding: 32px;
+}
+.scaffold-note {
+  max-width: 560px;
+}
+.scaffold-note-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-light);
+  margin: 0 0 6px;
+}
+.scaffold-note h1 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin: 0 0 8px;
+  color: var(--text-dark);
+}
+.scaffold-note p {
+  color: var(--text);
+  line-height: 1.5;
+  margin: 0;
+}
+.scaffold-note-controls {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--stroke);
+}
+.scaffold-note-controls-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-light);
+  margin: 0 0 8px;
+}
+
+/* ---------- Drawer panel shell ----------
+   Always rendered (not display:none-toggled) so the slide-in transform can
+   animate — same pattern as the existing .demo-drawer in index.html. */
+.drawer-panel {
+  --drawer-tint: #F9F7FD;
+  --drawer-selected-border: #C9BBE4;
+  --drawer-brandalt: #59c4c4;
+  --drawer-ops-ghost-border: rgba(255,255,255,.35);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  width: var(--drawer-width);
+  max-width: 90vw;
+  background: #fff;
+  box-shadow: var(--drawer-shadow);
+  transform: translateX(100%);
+  transition: transform .32s var(--easing), border-radius .32s var(--easing);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.drawer-panel.is-open { transform: translateX(0); pointer-events: auto; }
+.drawer-panel[aria-hidden="true"] { pointer-events: none; }
+.drawer-panel.resizing { transition: none; }
+
+/* ---------- Resize handle (drag the left edge) ---------- */
+.drawer-resize-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 5;
+  touch-action: none;
+}
+.drawer-resize-handle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 100%;
+  background: transparent;
+  transition: background .15s ease, width .15s ease;
+}
+.drawer-resize-handle:hover::before,
+.drawer-panel.resizing .drawer-resize-handle::before {
+  background: var(--ai);
+  width: 2px;
+}
+
+/* ---------- Video glow band ---------- */
+.drawer-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 178px;
+  overflow: hidden;
+  z-index: 1;
+}
+.drawer-glow-video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .6;
+}
+.drawer-glow-fade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(to bottom, transparent 0%, transparent 40%, #fff 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-glow-video { display: none; }
+  .drawer-glow { background: linear-gradient(var(--ai-lighter), #fff); }
+}
+
+/* ---------- Header ---------- */
+.drawer-header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32px 24px 24px;
+}
+.drawer-agents {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.drawer-agents-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer-agents-divider {
+  display: none;
+}
+/* Glass-pill agent switcher, matching the Figma header mockup (node 9920:17555):
+   translucent frosted containers (Coordinator + the ISA/Marketing/Ops group) sat
+   over the moving header video — backdrop-filter is what actually reads as
+   "frosted glass" here; the Figma export only carried the flat rgba fill. */
+.drawer-agents-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(232, 243, 243, 0.3);
+  border: 1px solid #ebebeb;
+  border-radius: 1000px;
+  padding: 4px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.drawer-agents-group .drawer-agent-pill {
+  flex: 1 0 0;
+  height: 36px;
+}
+.drawer-agent-pill {
+  border: 0;
+  background: transparent;
+  border-radius: 1000px;
+  padding: 7px 20px;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+  color: #666;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.drawer-agent-pill--coordinator {
+  background: rgba(232, 243, 243, 0.3);
+  border: 1px solid #ebebeb;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: 15px 24px;
+  font-size: 16px;
+  line-height: 22px;
+}
+.drawer-agent-pill:not(:disabled):not(.is-active):not(.is-selected):hover {
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--ai-darker);
+}
+.drawer-agent-pill.is-active,
+.drawer-agent-pill.is-selected {
+  border-color: transparent;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 2px 16px rgba(117, 50, 250, 0.16);
+}
+.drawer-agent-pill.is-selected:hover {
+  border-color: transparent;
+  background: #fff;
+  box-shadow: 0 2px 16px rgba(117, 50, 250, 0.16);
+}
+.drawer-agent-pill:disabled {
+  color: var(--text-lightest);
+  background: transparent;
+  cursor: default;
+}
+.drawer-agent-pill--unhired {
+  opacity: 0.55;
+}
+.drawer-agent-pill--unhired.is-selected {
+  opacity: 1;
+}
+.drawer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer-header-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--stroke);
+  margin: 0 4px;
+}
+.drawer-icon-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--stroke);
+  background: #fff;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.drawer-icon-circle:hover { background: var(--ai-lighter); color: var(--ai-dark); }
+
+/* ---------- Body ---------- */
+.drawer-body {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  gap: 24px;
+  padding: 0 24px 24px;
+  min-height: 0;
+  transition: gap 240ms var(--ease-in-out);
+}
+.drawer-body.is-sidebar-collapsed { gap: 0; }
+
+/* ---------- Sidebar ---------- */
+.drawer-sidebar {
+  width: 300px;
+  flex: 0 0 300px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 0 32px rgba(0,0,0,.1);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: flex-basis 240ms var(--ease-in-out), padding 240ms var(--ease-in-out),
+    opacity 180ms ease, box-shadow 240ms ease;
+}
+.drawer-sidebar.is-collapsed {
+  flex-basis: 0;
+  padding: 24px 0;
+  opacity: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-body,
+  .drawer-sidebar { transition-duration: 1ms; }
+}
+/* Real boxes standing in for what used to be display:contents wrappers, so the
+   Jobs/Chats tab-swap transition below has something to animate opacity/transform on. */
+.drawer-chat-section-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.job-pipeline-inner {
+  display: flex;
+  flex-direction: column;
+}
+.drawer-tabtoggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  background: #F5F7F7;
+  border: 1px solid var(--stroke);
+  border-radius: 1000px;
+  padding: 6px;
+}
+.drawer-tabtoggle button {
+  flex: 1 0 0;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  border-radius: 1000px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--text);
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.drawer-tabtoggle button:hover:not(.is-active) { color: var(--text-dark); }
+.drawer-tabtoggle button:active { transform: scale(0.98); }
+.drawer-tabtoggle button.is-active {
+  background: #fff;
+  color: var(--ai-dark);
+  box-shadow: 0 2px 16px 0 rgba(117, 50, 250, 0.16);
+}
+/* ---------- Sidebar quickbar (New chat / Search / Filter) ----------
+   New chat and filter are visual-only for now (wired up in a later pass).
+   Search starts as a plain icon button; clicking it grows to fill the row
+   while its siblings shrink to nothing — same flex-grow/opacity technique as
+   .drawer-sidebar's collapse above — so it reads as the button becoming the
+   bar rather than one swapping for another. */
+.drawer-quickbar {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  transition: gap 240ms var(--ease-in-out);
+}
+.drawer-quickbar.is-search-active { gap: 0; }
+.drawer-quickbar-btn {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+  transition: flex-grow 240ms var(--ease-in-out), padding 240ms var(--ease-in-out),
+    opacity 180ms ease, transform 160ms var(--ease-out),
+    background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.drawer-quickbar-btn:hover { background: var(--ai-lighter); border-color: var(--ai-light); color: var(--ai-dark); }
+.drawer-quickbar-btn:active { transform: scale(0.97); }
+.drawer-quickbar.is-search-active .drawer-quickbar-btn:not(.drawer-quickbar-search) {
+  flex-grow: 0;
+  opacity: 0;
+  border-width: 0;
+  transform: scale(0.9);
+  pointer-events: none;
+  overflow: hidden;
+}
+.drawer-quickbar-search.is-expanded {
+  cursor: default;
+  justify-content: flex-start;
+  padding: 0 16px;
+  border-color: var(--stroke-dark);
+}
+.drawer-quickbar-search.is-expanded:hover { background: #fff; color: var(--text); }
+.drawer-quickbar-search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+/* Bare icon, not a boxed button, and a sibling of the search box (not nested
+   inside it) — so it reads as "collapse search back to default" and can't be
+   mistaken for the inline clear-text glyph inside the field. Sits 8px to its
+   right via margin-left; x-show unmounts it entirely (zero footprint) so the
+   search box + this icon together span the full row, same as the Jobs/Chats
+   tab toggle above. */
+.drawer-quickbar-search-close {
+  flex-shrink: 0;
+  margin-left: 8px;
+  width: 20px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--text-light);
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 160ms ease, transform 160ms var(--ease-out);
+}
+.drawer-quickbar-search-close:hover { color: var(--ai-dark); }
+.drawer-quickbar-search-close:active { transform: scale(0.9); }
+.qb-search-enter { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), filter 200ms var(--ease-out); }
+.qb-search-enter-start { opacity: 0; transform: scale(0.97); filter: blur(2px); }
+.qb-search-enter-end { opacity: 1; transform: scale(1); filter: blur(0); }
+.qb-search-leave { transition: opacity 160ms ease, transform 160ms ease; }
+.qb-search-leave-start { opacity: 1; transform: scale(1); }
+.qb-search-leave-end { opacity: 0; transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .drawer-quickbar, .drawer-quickbar-btn, .qb-search-enter, .qb-search-leave { transition-duration: 1ms; }
+}
+/* ---------- Filter dropdown (role invoked + actions performed) ----------
+   Anchored to the Filter button itself (position:relative scoped to this one
+   variant) so the popover opens attached to its trigger regardless of the
+   quickbar's collapse state. Role is single-select (chips), actions are
+   multi-select (checkboxes) — both apply live against chatMatchesFilters(). */
+.drawer-quickbar-filter {
+  position: relative;
+}
+.drawer-quickbar-filter:active {
+  /* Override .drawer-quickbar-btn:active — :active bubbles to ancestors on
+     press regardless of @click.stop, so clicking a chip/checkbox inside the
+     open dropdown would otherwise scale the whole trigger + menu down. */
+  transform: none;
+}
+.drawer-quickbar-filter.is-active {
+  background: var(--ai-lighter);
+  border-color: var(--ai-light);
+  color: var(--ai-dark);
+}
+.drawer-filter-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 1000px;
+  background: var(--ai);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  box-sizing: border-box;
+  box-shadow: 0 2px 6px rgba(0,0,0,.28);
+}
+.drawer-filter-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 248px;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.16);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  z-index: 20;
+  cursor: default;
+  transform-origin: top right;
+}
+.drawer-filter-group { display: flex; flex-direction: column; gap: 8px; }
+.drawer-filter-group-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-light);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+.drawer-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.drawer-filter-chip {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 1000px;
+  background: #fff;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out);
+}
+.drawer-filter-chip:hover { background: var(--ai-lighter); border-color: var(--ai-light); }
+.drawer-filter-chip:active { transform: scale(0.96); }
+.drawer-filter-chip.is-selected {
+  background: var(--ai);
+  border-color: var(--ai);
+  color: #fff;
+}
+.drawer-filter-actions { display: flex; flex-direction: column; gap: 4px; }
+.drawer-filter-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  padding: 4px 0;
+}
+.drawer-filter-checkbox input { accent-color: var(--ai); width: 14px; height: 14px; cursor: pointer; }
+.drawer-filter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--stroke);
+}
+.drawer-filter-clear {
+  margin-right: auto;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-light);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+.drawer-filter-clear:hover { color: var(--ai-dark); }
+.drawer-filter-done {
+  height: 32px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--ai);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms var(--ease-out);
+}
+.drawer-filter-done:hover { background: var(--ai-dark); }
+.drawer-filter-done:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .drawer-filter-chip, .drawer-filter-done { transition-duration: 1ms; }
+}
+.drawer-chat-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-light);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  padding: 4px 0;
+}
+.drawer-chat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.drawer-chat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-dark);
+}
+.drawer-chat-row:hover { background: var(--ai-lighter); }
+.drawer-chat-row.is-selected {
+  background: var(--ai-lighter);
+  border-color: var(--drawer-selected-border);
+}
+.drawer-chat-status {
+  width: 16px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-light);
+  font-size: 12px;
+}
+.drawer-chat-status .fa-circle-check { color: var(--ai); }
+.drawer-chat-status .fa-triangle-exclamation { color: #D97706; }
+.drawer-chat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-lightest);
+  display: inline-block;
+}
+.drawer-chat-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Chat search (Chats tab) ----------
+   Field/icon/clear-button styling reused verbatim inside .drawer-quickbar-search-field
+   (see the quickbar section above) — only the outer wrap changed, not this.
+   Behavior mirrors shared/gabbi-drawer.js's setupChatSearch(). */
+.drawer-chat-search {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--text-dark);
+}
+.drawer-chat-search::placeholder { color: var(--text-light); }
+.drawer-chat-search-icon {
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--text-light);
+}
+.drawer-chat-search-clear {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-light);
+  font-size: 12px;
+  cursor: pointer;
+}
+.drawer-chat-search-clear:hover { color: var(--text); }
+.drawer-chat-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.drawer-chat-search-summary {
+  font-size: 12px;
+  color: var(--text-light);
+  padding: 0 2px;
+}
+.drawer-chat-search-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.drawer-chat-search-result:hover { background: var(--ai-lighter); }
+.drawer-chat-search-result-title {
+  font-size: 13px;
+  color: var(--text-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer-chat-search-result-snippet {
+  font-size: 12px;
+  color: var(--text-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer-chat-search-result-title mark,
+.drawer-chat-search-result-snippet mark,
+.drawer-chat-search-empty mark {
+  background: var(--ai-light);
+  color: var(--ai-darker);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.drawer-chat-search-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 24px 12px;
+  color: var(--text-light);
+}
+.drawer-chat-search-empty i { font-size: 20px; }
+.drawer-chat-search-empty h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-dark); }
+.drawer-chat-search-empty p { margin: 0; font-size: 12px; }
+
+/* ---------- Jobs pipeline (sidebar) ----------
+   Ported from shared/gabbi-drawer.js's .job-pipeline — same class names, same flat
+   dot-rail + 2-divider layout grouping Upcoming | In-progress/Needs-input | Completed/Failed.
+   Dropped into .drawer-sidebar (already 300px/white/rounded/shadowed) instead of its own
+   300px shell, since that's already this prototype's sidebar treatment. */
+.pipeline-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pipeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+}
+.pipeline-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.88px;
+  line-height: 16px;
+}
+.pipeline-total {
+  font-size: 12px;
+  color: var(--text-light);
+  line-height: 16px;
+}
+.pipeline-rows {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-left: 28px;
+}
+.pipeline-line {
+  position: absolute;
+  left: 11.5px;
+  top: 29px;
+  bottom: 29px;
+  width: 1px;
+  background: var(--stroke);
+  z-index: 0;
+  pointer-events: none;
+}
+.pipeline-divider {
+  height: 1px;
+  background: var(--stroke);
+  margin: 8px 0;
+}
+.job-status-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  transition: background .12s ease;
+}
+.job-status-row:hover { background: var(--accent); }
+.job-status-row.is-active { background: #F9F7FD; }
+.row-dot {
+  position: absolute;
+  left: -24px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--stroke-darkest, #C2C2C2);
+  background: #fff;
+  box-sizing: border-box;
+  z-index: 1;
+}
+.job-status-row.is-active .row-dot { background: var(--ai); border-color: var(--ai); }
+.job-status-row.is-active[data-section="failed"] .row-dot { background: #A81E19; border-color: #A81E19; }
+.job-status-row.is-active[data-section="failed"] { background: #FAE6E6; }
+.job-status-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+  height: 38px;
+}
+.job-status-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.job-status-title {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-dark);
+  line-height: 20px;
+}
+.job-status-row.is-active .job-status-title { font-weight: 600; color: var(--ai-dark); }
+.job-status-row.is-active[data-section="failed"] .job-status-title { color: #A81E19; }
+.status-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ai);
+  flex-shrink: 0;
+}
+.job-status-meta {
+  font-size: 12px;
+  color: var(--text-light);
+  line-height: 16px;
+}
+.job-status-row.is-active .job-status-meta { color: var(--ai-dark); opacity: 0.85; }
+.job-status-row.is-active[data-section="failed"] .job-status-meta { color: #A81E19; opacity: 0.85; }
+.job-status-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.job-status-num {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.job-status-row.is-active .job-status-num { color: var(--ai-dark); }
+.job-status-row.is-active[data-section="failed"] .job-status-num { color: #A81E19; }
+.job-status-right i {
+  font-size: 8px;
+  color: var(--text-light);
+  opacity: 0.5;
+}
+.job-status-row.is-active .job-status-right i { color: var(--ai-dark); opacity: 1; }
+
+/* ---------- Jobs pane (right side) ---------- */
+.drawer-jobs-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.drawer-jobs-title {
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--text-dark);
+  line-height: 24px;
+}
+.drawer-jobs-sub {
+  font-size: 13px;
+  color: var(--text-light);
+  line-height: 18px;
+}
+.job-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.job-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Job card — ported from shared/gabbi-drawer.js's .job-card, same class names/structure. */
+.job-card {
+  background: var(--primary);
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  padding-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 2px 8px 0 rgba(213,213,213,0.5);
+  overflow: hidden;
+}
+.job-card-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 12px 0 12px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.job-card-head::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom,
+    rgba(236, 230, 250, 0.6)  0%,
+    rgba(236, 230, 250, 0.38) 50%,
+    rgba(236, 230, 250, 0)    100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 750ms cubic-bezier(0.23, 1, 0.32, 1);
+  z-index: 0;
+}
+.job-card-head > * { position: relative; z-index: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .job-card-head:hover::before { opacity: 1; }
+}
+.job-card-head:active { transform: scale(0.992); }
+.job-card-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 9px;
+  border-radius: 8px;
+  background: var(--accent-dark, #F5F5F5);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  flex-shrink: 0;
+}
+.job-card-tag i { font-size: 11px; }
+.job-card-tag.completed { background: var(--success-light); color: var(--success-dark); }
+.job-card-tag.in-progress { background: var(--ai-lighter); color: var(--ai-dark); }
+.job-card-tag.in-progress i { animation: job-card-spin 1.4s linear infinite; }
+.job-card-tag.failed { background: #FAE6E6; color: #A81E19; }
+.job-card-tag.needs-input {
+  background: var(--ai-lighter);
+  color: var(--ai-darker);
+  border: 1px solid var(--ai-dark);
+  padding: 6px 11px 8px;
+}
+@keyframes job-card-spin { to { transform: rotate(360deg); } }
+.job-card-headline {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 20px;
+  align-self: center;
+}
+.job-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--text-light);
+  align-self: center;
+  margin-right: 12px;
+}
+.unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ai);
+  flex-shrink: 0;
+}
+.job-card-body {
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.job-card-body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-light);
+}
+.job-card-actions {
+  padding: 0 24px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.job-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  border: none;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.job-btn.filled-ai { background: var(--ai-dark); color: #fff; }
+.job-btn.filled-ai:hover { background: var(--ai-darker); }
+.job-btn.outline-ai { background: var(--primary); color: var(--ai-dark); border: 1px solid var(--ai); }
+.job-btn.outline-ai:hover { background: var(--ai-lighter); }
+.job-btn.subtle { background: var(--accent-dark, #F5F5F5); color: var(--text); }
+.job-btn.subtle:hover { background: var(--stroke); }
+
+/* Decision options — ported from .job-card-options / .option-pill */
+.job-card-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.option-pill {
+  background: var(--primary);
+  border: 1px solid var(--stroke);
+  border-radius: 4px;
+  padding: 14px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  transition: border-color .15s ease, background .15s ease;
+}
+.option-pill:hover { border-color: var(--ai); }
+.option-tag {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ai-darker);
+  background: var(--ai-lighter);
+  padding: 2px 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.option-write-in-wrap { position: relative; width: 100%; display: block; }
+.option-write-in {
+  background: var(--primary);
+  border: 1px solid var(--stroke);
+  border-radius: 4px;
+  padding: 14px 42px 14px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  width: 100%;
+  box-sizing: border-box;
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.option-write-in::placeholder { color: var(--text-light); }
+.option-write-in:hover { border-color: var(--ai); }
+.option-write-in:focus {
+  outline: none;
+  background: #F9F7FD;
+  border: 1.5px solid #8E57FA;
+  box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.14);
+}
+
+/* Lead artifact — hand-authored to match the Figma "Permission Needed" card (avatar +
+   name + interaction/status line); no equivalent existed in gabbi-drawer.js. */
+.job-card-lead {
+  margin: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+}
+.job-card-lead-avatar {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ai-lighter);
+  color: var(--ai-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.job-card-lead-name { font-size: 14px; font-weight: 600; color: var(--text-dark); line-height: 20px; }
+.job-card-lead-meta { font-size: 12px; color: var(--text-light); line-height: 16px; }
+
+/* Message artifact — hand-authored to match the Figma "Approval Needed" card (TO / SUBJECT
+   labels + a body preview); no equivalent existed in gabbi-drawer.js. */
+.job-card-message {
+  margin: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+}
+.job-card-message-row { font-size: 13px; line-height: 18px; }
+.job-card-message-row .field-label { color: var(--text-light); margin-right: 6px; }
+.job-card-message-row .field-value { color: var(--text-dark); font-weight: 600; }
+.job-card-message-body {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text);
+  padding-top: 4px;
+  border-top: 1px solid var(--stroke);
+}
+
+/* ---------- Chat pane ---------- */
+.drawer-chatpane {
+  flex: 1;
+  min-width: 0;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow: hidden;
+}
+.drawer-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.drawer-chat-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 24px;
+  color: var(--text-dark);
+}
+.drawer-chat-header-left .drawer-panel-toggle {
+  margin-top: 2px;
+}
+.drawer-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-light);
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease, transform 120ms ease-out;
+}
+.drawer-panel-toggle:hover { color: var(--ai-dark); background: var(--ai-lighter); }
+.drawer-panel-toggle:active { transform: scale(0.95); }
+.drawer-chat-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer-info-trigger {
+  position: relative;
+}
+.drawer-info-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 320px;
+  max-height: min(560px, 70vh);
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.16);
+  z-index: 20;
+  cursor: default;
+  transform-origin: top right;
+}
+.drawer-info-panel {
+  display: flex;
+  flex-direction: column;
+}
+.drawer-info-panel.is-docked {
+  width: 300px;
+  flex-shrink: 0;
+  /* Cancels .drawer-body's right/bottom padding and its flex `gap` so the
+     panel sits flush against the chatpane and the drawer's own edges,
+     separated only by the border-left below — not a floating card like
+     .drawer-sidebar, so it doesn't compete with the sidebar for hierarchy. */
+  margin: 0 -24px -24px -24px;
+  border-left: 1px solid var(--stroke);
+  overflow: hidden;
+}
+.drawer-info-panel-head {
+  display: none;
+}
+.drawer-info-panel.is-docked .drawer-info-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--stroke);
+}
+.drawer-info-panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-info-collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-light);
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease;
+}
+.drawer-info-collapse:hover { color: var(--ai-dark); background: var(--ai-lighter); }
+.drawer-info-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.drawer-info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.drawer-info-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.drawer-info-section-head h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-info-section-meta,
+.drawer-info-section-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-light);
+}
+.drawer-info-subtitle {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-top: -4px;
+}
+.drawer-plan-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 1000px;
+  background: var(--drawer-tint);
+  overflow: hidden;
+}
+.drawer-plan-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 1000px;
+  background: var(--ai);
+}
+.drawer-plan-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.drawer-plan-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.drawer-plan-step .step-marker {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-lightest);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #fff;
+}
+.drawer-plan-step.is-complete .step-marker {
+  background: var(--ai);
+  border-color: var(--ai);
+}
+.drawer-plan-step.is-active .step-marker {
+  border-color: var(--ai);
+  background: var(--drawer-tint);
+}
+.drawer-plan-step .step-title {
+  font-size: 13px;
+  color: var(--text-dark);
+  line-height: 1.4;
+}
+.drawer-plan-step:not(.is-complete):not(.is-active) .step-title {
+  color: var(--text-light);
+}
+.drawer-plan-step .step-meta {
+  font-size: 11px;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+.drawer-context-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.drawer-context-item .context-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ai-lighter);
+  color: var(--ai-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+.drawer-context-item .context-title {
+  font-size: 13px;
+  color: var(--text-dark);
+  line-height: 1.4;
+}
+.drawer-context-item .context-meta {
+  font-size: 11px;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+.drawer-info-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.drawer-role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 1000px;
+  background: var(--ai-lighter);
+  color: var(--ai-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+.drawer-role-chip i {
+  font-size: 11px;
+}
+.drawer-info-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  margin: 0 -8px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+.drawer-info-link:hover {
+  background: var(--drawer-tint);
+}
+.drawer-info-link-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ai-lighter);
+  color: var(--ai-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+.drawer-info-link-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.drawer-info-link-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+  line-height: 1.4;
+}
+.drawer-info-link-meta {
+  font-size: 11px;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+.drawer-info-link-arrow {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-lightest);
+  transition: transform 160ms ease, color 160ms ease;
+}
+.drawer-info-link:hover .drawer-info-link-arrow {
+  color: var(--ai-dark);
+  transform: translateX(2px);
+}
+.drawer-chatpane-chats {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.drawer-thread {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.drawer-msg-item {
+  display: flex;
+  flex-direction: column;
+}
+.drawer-msg {
+  max-width: 80%;
+  line-height: 1.5;
+  font-size: 14px;
+  color: var(--text-dark);
+}
+.drawer-msg--user {
+  align-self: flex-end;
+  background: #fafafa;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.drawer-msg--ai {
+  align-self: flex-start;
+}
+.drawer-toolcall {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  align-self: flex-start;
+}
+.drawer-toolcall .fa-bolt { color: var(--ai); }
+.drawer-toolcall .fa-chevron-right { margin-left: auto; color: var(--text-light); }
+.drawer-inprogress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ai-dark);
+  align-self: flex-start;
+}
+.drawer-inprogress-time { color: var(--text-light); }
+
+/* ---------- Loading bubble (ai response pending) ----------
+   Morphing loader + contextual verb-mapped status text, ended by a
+   prototype-only "Simulate response" pill. Ported from gabbi-drawer.css's
+   .message.agent.loading. */
+.drawer-loading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.drawer-loading .ai-loader {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.loading-text {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--ai-darker);
+}
+.simulate-btn {
+  margin-left: auto;
+  background: var(--primary);
+  border: 1px solid var(--ai);
+  border-radius: 1000px;
+  color: var(--ai-dark);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  transition: background .15s ease, border-color .15s ease;
+}
+.simulate-btn:hover { background: var(--ai-lighter); border-color: var(--ai-dark); }
+.simulate-btn i { font-size: 9px; }
+
+/* ============== AI loader (morphing circle ↔ 4-point star) ============== */
+.ai-loader {
+  width: 32px;
+  height: 32px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.ai-loader-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ai-loader-spin 5s infinite;
+}
+.ai-loader-shape {
+  fill: #7532FA;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    ai-loader-shape 5s ease-in-out infinite,
+    ai-loader-twinkle 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes ai-loader-spin {
+  0%, 60% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.83, 0, 0.17, 1); }
+  90%     { transform: rotate(360deg); }
+  100%    { transform: rotate(360deg); }
+}
+@keyframes ai-loader-shape {
+  0%, 50% {
+    d: path("M 5.121 1.879 C 5.683 2.442 6 3.204 6 4 C 6 4.796 5.683 5.558 5.121 6.121 C 4.558 6.683 3.796 7 3 7 C 2.204 7 1.442 6.683 0.879 6.121 C 0.317 5.558 0 4.796 0 4 C 0 3.204 0.317 2.442 0.879 1.879 C 1.442 1.317 2.204 1 3 1 C 3.796 1 4.558 1.317 5.121 1.879 Z");
+  }
+  60%, 90% {
+    d: path("M 4.06 2.94 C 4.485 3.205 6 3.85 6 4 C 6 4.15 4.485 4.795 4.06 5.06 C 3.795 5.485 3.15 7 3 7 C 2.85 7 2.205 5.485 1.94 5.06 C 1.515 4.795 0 4.15 0 4 C 0 3.85 1.515 3.205 1.94 2.94 C 2.205 2.515 2.85 1 3 1 C 3.15 1 3.795 2.515 4.06 2.94 Z");
+  }
+  96%, 100% {
+    d: path("M 5.121 1.879 C 5.683 2.442 6 3.204 6 4 C 6 4.796 5.683 5.558 5.121 6.121 C 4.558 6.683 3.796 7 3 7 C 2.204 7 1.442 6.683 0.879 6.121 C 0.317 5.558 0 4.796 0 4 C 0 3.204 0.317 2.442 0.879 1.879 C 1.442 1.317 2.204 1 3 1 C 3.796 1 4.558 1.317 5.121 1.879 Z");
+  }
+}
+@keyframes ai-loader-twinkle {
+  0%, 100% { opacity: 1;   transform: scale(1); }
+  50%      { opacity: 0.6; transform: scale(0.88); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-loader-spin, .ai-loader-shape { animation: none; }
+  .ai-loader-shape { opacity: 0.8; }
+}
+
+/* ---------- Demo picker bubble ----------
+   Shown after clicking "Simulate response" on the loading bubble; lets the
+   prototype's tester pick which fake response flow to preview. */
+.drawer-agent-bubble {
+  background: var(--primary);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 14px 16px;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.agent-bubble-text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-dark);
+  line-height: 20px;
+}
+.demo-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.demo-link {
+  background: var(--primary);
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+.demo-link:hover { border-color: var(--ai); background: var(--ai-lighter); color: var(--ai-dark); }
+.demo-link i { color: var(--ai); font-size: 12px; width: 16px; text-align: center; flex-shrink: 0; }
+
+/* ============== Tool-call group (Claude-style: expanded while running, collapsed when done) ==============
+   Inline-expand detail mode only — v1's floating-popover detail mode is out of scope. */
+@keyframes spin { to { transform: rotate(360deg); } }
+.tool-call-group {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  padding: 4px 0;
+}
+.tool-call-group.expanded { gap: 8px; }
+.tool-group-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--text-light);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+}
+.tool-group-head .group-icon {
+  width: 12px;
+  height: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--text-light);
+  flex-shrink: 0;
+}
+.tool-group-head .toggle-chev {
+  font-size: 12px;
+  color: var(--text-light);
+  transition: transform .15s ease;
+  margin-left: 2px;
+}
+.tool-call-group.collapsed .toggle-chev { transform: rotate(-90deg); }
+.tool-group-body {
+  border-left: 2px solid var(--stroke);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 6px;
+}
+.tool-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 6px 20px;
+}
+.tool-favicon {
+  width: 16px;
+  height: 16px;
+  background: var(--ai);
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.tool-favicon::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 1px;
+}
+.tool-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--ai-light);
+  border-top-color: var(--ai);
+  animation: spin 1s linear infinite;
+  flex-shrink: 0;
+}
+.tool-row .tool-name { font-size: 14px; line-height: 20px; color: var(--text); }
+.tool-badge {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  padding: 2px 6px 4px;
+  border-radius: 4px;
+}
+.tool-badge.result {
+  background: var(--success-light);
+  color: var(--success-dark);
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.tool-badge.result:hover { background: color-mix(in srgb, var(--success-light) 80%, var(--success-dark) 20%); }
+.tool-item { display: flex; flex-direction: column; }
+.tool-detail {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  margin: 2px 0 6px 20px;
+  padding-left: 12px;
+  border-left: 2px solid var(--ai-light);
+}
+.tool-item.open .tool-detail { display: flex; }
+.td-block { display: flex; flex-direction: column; gap: 4px; }
+.td-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+.td-json {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dark);
+  background: #FAFAFB;
+  border: 1px solid var(--stroke);
+  border-radius: 6px;
+  padding: 8px 10px;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre;
+  tab-size: 2;
+}
+
+/* ============== Permission-needed card ============== */
+.permission-card {
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+}
+.permission-head { display: flex; align-items: center; gap: 8px; }
+.permission-head .perm-icon {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: var(--ai-dark);
+}
+.permission-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--ai-dark);
+  line-height: 16px;
+}
+.permission-time { font-size: 12px; color: var(--text-light); line-height: 16px; }
+.permission-body { display: flex; flex-direction: column; gap: 4px; }
+.permission-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--text); line-height: 20px; }
+.permission-detail { margin: 0; font-size: 12px; color: var(--text-light); line-height: 16px; }
+.permission-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.perm-btn {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  height: 32px;
+  border-radius: 1000px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.perm-btn.primary { background: var(--ai); color: #fff; }
+.perm-btn.primary:hover { background: var(--ai-dark); }
+.perm-btn.secondary { background: #fff; color: var(--ai-dark); border-color: var(--ai); }
+.perm-btn.secondary:hover { background: var(--ai-lighter); }
+.perm-btn.tertiary { background: transparent; color: var(--text); padding: 0 8px; }
+.perm-btn.tertiary:hover { color: var(--text-dark); }
+
+/* ---------- Inline tool-approval indicator ----------
+   Renders inline after the user resolves a permission prompt. */
+.tool-approval-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  max-width: 480px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.tool-approval-line .tap-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  line-height: 1;
+}
+.tool-approval-line .tap-text strong { font-weight: 700; }
+.tool-approval-line .tap-pill {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  padding: 2px 6px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tool-approval-line.granted           { color: #177335; }
+.tool-approval-line.granted .tap-pill { background: #EDFAF1; color: #177335; }
+.tool-approval-line.denied             { color: #A81E19; }
+.tool-approval-line.denied  .tap-pill  { background: #FAE6E6; color: #A81E19; }
+.tool-group-body .tool-approval-line { padding: 6px 0 6px 20px; max-width: none; }
+
+/* ---------- Follow-up answers artifact ----------
+   Left behind in the thread once the follow-up composer closes. */
+.followup-artifact-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-light);
+  margin-bottom: 12px;
+}
+.followup-artifact-head i { font-size: 12px; color: var(--text-light); }
+.followup-artifact-card {
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  padding: 16px;
+  background: var(--primary);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+}
+.followup-artifact-qa { display: flex; flex-direction: column; gap: 4px; word-break: break-word; overflow: clip; }
+.followup-artifact-qa .qa-question { font-size: 12px; line-height: 16px; color: var(--text-light); }
+.followup-artifact-qa .qa-answer { font-size: 16px; line-height: 20px; color: var(--text-dark); }
+.followup-artifact-card .qa-divider { height: 1px; background: var(--stroke); }
+
+/* ---------- Selectable state for the shared .option-pill / .option-write-in ----------
+   The static Needs-Input job cards never wire up a selected state; the follow-up
+   composer reuses the same classes interactively, so the state CSS lives here. */
+.option-pill .option-check,
+.option-write-in-wrap .option-check {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ai-dark);
+  color: #fff;
+  font-size: 11px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity .15s ease, transform .15s ease;
+}
+.option-pill .option-check { transform: scale(0.7); margin-left: auto; }
+.option-pill.is-selected { background: #F9F7FD; border: 1.5px solid #8E57FA; }
+.option-pill.is-selected .option-check { opacity: 1; transform: scale(1); }
+.option-write-in-wrap .option-check {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%) scale(0.7);
+  pointer-events: none;
+}
+.option-write-in.is-active {
+  outline: none;
+  background: #F9F7FD;
+  border: 1.5px solid #8E57FA;
+  box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.14);
+}
+.option-write-in.is-active ~ .option-check { opacity: 1; transform: translateY(-50%) scale(1); }
+
+/* ---------- Celebration / send-receipt banner ----------
+   Logged in the thread once the approval-v2 composer resolves — a "Sent" or
+   "Not sent" (held) card. */
+.celebration-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 516px;
+  padding: 16px;
+  background: var(--primary);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  animation: banner-land .45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes banner-land {
+  0%   { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.celebration-banner-head { display: flex; align-items: center; gap: 8px; }
+.celebration-banner-icon {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--success-dark);
+  animation: banner-icon-pop .45s cubic-bezier(0.2, 0.85, 0.25, 1.05) .15s both;
+}
+@keyframes banner-icon-pop {
+  0%   { opacity: 0; transform: scale(0.6); }
+  60%  { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.celebration-banner-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--success-dark);
+}
+.celebration-banner-time { font-size: 12px; line-height: 16px; color: var(--text-light); }
+.celebration-banner-body { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--text); }
+.celebration-banner.is-held .celebration-banner-icon { color: var(--text-light); animation: none; }
+.celebration-banner.is-held .celebration-banner-eyebrow { color: var(--text); }
+.celebration-banner.is-held .celebration-banner-body { font-weight: 400; color: var(--text); }
+
+/* ---------- New-chat empty state ----------
+   Shown instead of .drawer-thread while no chat is active (startNewChat()
+   clears selectedChatId; sendMessage() lazily creates the sidebar entry on
+   first send). Ported from shared/gabbi-drawer.css's .new-chat-welcome. */
+.drawer-new-chat-welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  padding: 35px 28px;
+  text-align: center;
+}
+.drawer-welcome-greeting h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--text-dark);
+  line-height: 32px;
+}
+.drawer-welcome-greeting p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-light);
+  line-height: 20px;
+}
+.drawer-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+}
+.drawer-suggestion-chip {
+  background: var(--primary);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text-dark);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+.drawer-suggestion-chip:hover { border-color: var(--ai); background: var(--ai-lighter); }
+.drawer-suggestion-chip:active { transform: scale(0.99); }
+.drawer-suggestion-chip i { font-size: 12px; color: var(--ai); flex-shrink: 0; }
+
+.drawer-composer-body {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  transition: border-color 200ms var(--ease-in-out), box-shadow 200ms var(--ease-in-out);
+}
+.drawer-composer-body:focus-within {
+  border-color: var(--ai-dark);
+  box-shadow: 0 2px 12px -2px rgba(107, 54, 217, 0.1);
+}
+.drawer-composer.is-generating .drawer-composer-body,
+.drawer-composer.is-generating .drawer-composer-body:focus-within {
+  border-color: var(--stroke);
+  box-shadow: 0 2px 12px -2px rgba(107, 54, 217, 0.1);
+}
+.drawer-composer-text {
+  padding: 16px 16px 0;
+}
+.drawer-composer-textarea {
+  display: block;
+  width: 100%;
+  border: none;
+  background: none;
+  resize: none;
+  min-height: 20px;
+  max-height: 160px;
+  padding: 0;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-dark);
+}
+.drawer-composer-textarea:focus { outline: none; }
+.drawer-composer-textarea::placeholder { color: var(--text-light); }
+.drawer-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 12px;
+}
+.drawer-composer-iconbtn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: var(--stroke);
+  color: var(--text);
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 160ms ease, color 160ms ease, transform 120ms ease-out;
+}
+.drawer-composer-iconbtn:hover { background: var(--ai-lighter); color: var(--ai-dark); }
+.drawer-composer-iconbtn:active { transform: scale(0.94); }
+.drawer-composer-send {
+  color: var(--text-light);
+  cursor: not-allowed;
+}
+.drawer-composer-send.is-ready {
+  background: var(--ai-dark);
+  color: #fff;
+  cursor: pointer;
+}
+.drawer-composer-send.is-ready:hover { background: var(--ai-darker); }
+.drawer-composer-send:disabled:not(.is-ready):not(.is-generating) { cursor: not-allowed; }
+.drawer-composer-send.is-generating {
+  background: var(--ai-light);
+  color: var(--ai-dark);
+  cursor: pointer;
+}
+.drawer-composer-send.is-generating:hover { background: var(--ai-light); }
+
+/* ============== Composer — follow-up takeover ==============
+   Replaces the default text composer while the AI is asking clarifying
+   questions. Same 1.5px AI-purple border + soft purple shadow as the
+   default composer's focus state, but always-on while active. */
+.drawer-composer-followup {
+  background: #fff;
+  border: 1.5px solid var(--ai);
+  border-radius: 12px;
+  box-shadow: 0 2px 12px -2px rgba(107, 54, 217, 0.10);
+  display: flex;
+  flex-direction: column;
+}
+.drawer-composer-followup .followup-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.drawer-composer-followup .followup-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+.drawer-composer-followup .followup-question {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dark);
+  line-height: 20px;
+}
+.drawer-composer-followup .followup-collapse-chevron {
+  width: 28px;
+  height: 28px;
+  color: var(--text-light);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.drawer-composer-followup .followup-collapse-chevron i { font-size: 11px; transition: transform .2s ease; }
+.drawer-composer-followup .followup-head:hover .followup-collapse-chevron { color: var(--text-dark); }
+.drawer-composer-followup.collapsed .followup-collapse-chevron i { transform: rotate(180deg); }
+.followup-options { display: flex; flex-direction: column; gap: 8px; }
+.followup-bar {
+  height: 56px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  border-top: 1px solid var(--stroke);
+}
+.followup-bar > .icon-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: var(--stroke);
+  color: var(--text);
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 160ms ease, color 160ms ease;
+}
+.followup-bar > .icon-btn:hover { background: var(--stroke-dark); }
+.followup-pagination {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+.followup-nav-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--text-light);
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s ease, color .15s ease;
+}
+.followup-nav-btn:hover:not(:disabled) { background: var(--accent); color: var(--text-dark); }
+.followup-nav-btn:disabled { color: var(--text-lightest); cursor: not-allowed; }
+.followup-nav-btn i { font-size: 11px; }
+.followup-pagination-dots { display: flex; align-items: center; gap: 8px; }
+.followup-pagination-dots .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 1.125px solid var(--text-lightest);
+  padding: 0;
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+.followup-pagination-dots .dot:hover:not(.is-current) { transform: scale(1.2); }
+.followup-pagination-dots .dot:not(.is-done):hover:not(.is-current) { border-color: var(--ai); }
+.followup-pagination-dots .dot.is-current { background: var(--ai); border-color: var(--ai); cursor: default; }
+.followup-pagination-dots .dot.is-done {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ai);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+.followup-pagination-dots .dot.is-done i { font-size: 11px; line-height: 1; }
+.followup-right { display: inline-flex; align-items: center; gap: 16px; }
+.followup-skip {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text-light);
+  padding: 4px;
+  transition: color .15s ease;
+}
+.followup-skip:hover { color: var(--text-dark); }
+.followup-send {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--stroke);
+  color: var(--text);
+  border-radius: 1000px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s ease, color .15s ease;
+}
+.followup-send:not(:disabled) { background: var(--ai); color: #fff; }
+.followup-send:hover:not(:disabled) { background: var(--ai-dark); }
+.followup-send:disabled { background: var(--stroke); color: var(--text-lightest); cursor: not-allowed; }
+.followup-send i { font-size: 11px; }
+
+/* ============== Composer — approval-v2 takeover (high-stakes send confirmation) ============== */
+.drawer-composer-approval-v2 {
+  position: relative;
+  background: #fff;
+  border: 1.5px solid var(--ai);
+  border-radius: 12px;
+  box-shadow: 0 2px 12px -2px rgba(107, 54, 217, 0.10);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  overflow: hidden;
+}
+.approval-v2-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.approval-v2-progress {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--ai-lighter);
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.approval-v2-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--ai) 35%, var(--ai) 65%, transparent 100%);
+  animation: approval-progress 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes approval-progress {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+.drawer-composer-approval-v2.is-loading .approval-v2-progress { opacity: 1; }
+.drawer-composer-approval-v2.is-loading .approval-v2-tiles {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+.approval-v2-header { display: flex; flex-direction: column; gap: 8px; }
+.approval-v2-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--text); }
+.approval-v2-sub { margin: 0; font-size: 14px; line-height: 20px; color: var(--text); }
+.approval-v2-preview {
+  background: var(--accent);
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.approval-v2-preview-subject { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+.approval-v2-preview-subject .label {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.6px;
+  color: var(--text-light);
+  text-transform: uppercase;
+}
+.approval-v2-preview-subject .value {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.approval-v2-preview-divider { height: 1px; background: var(--stroke); width: 100%; }
+.approval-v2-preview-body { font-size: 12px; font-weight: 400; line-height: 16px; color: var(--text); white-space: pre-line; }
+.approval-v2-tiles { display: flex; gap: 8px; transition: opacity .2s ease; }
+.approval-v2-tile {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 14px;
+  background: var(--primary);
+  border: 1px solid var(--stroke);
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.approval-v2-tile:hover { background: var(--accent); border-color: var(--text-lightest); }
+.approval-v2-tile.send:hover { background: var(--ai-lighter); border-color: var(--ai-light); }
+.approval-v2-tile:active { transform: scale(0.985); }
+.approval-v2-tile-icon { font-size: 24px; color: var(--text); transition: transform .25s ease, color .25s ease; }
+.approval-v2-tile.send:hover .approval-v2-tile-icon { color: var(--ai-dark); transform: translate(2px, -2px) rotate(-8deg); }
+.approval-v2-tile-label { font-size: 14px; font-weight: 400; line-height: 20px; color: var(--text); }
+.approval-v2-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 16px;
+  min-height: 120px;
+}
+.approval-v2-success-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ai-lighter);
+  color: var(--ai-dark);
+  font-size: 20px;
+  animation: success-icon-pop .65s cubic-bezier(0.2, 0.85, 0.25, 1.05) both;
+}
+@keyframes success-icon-pop {
+  0%   { opacity: 0; transform: scale(0.5) rotate(-12deg); }
+  60%  { transform: scale(1.12) rotate(6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.approval-v2-success-text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ai-darker);
+  animation: success-text-in .45s cubic-bezier(0.2, 0.7, 0.2, 1) .22s both;
+}
+@keyframes success-text-in {
+  0%   { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.drawer-composer-approval-v2.is-exiting { opacity: 0; transition: opacity .32s ease; }
+
+/* ---------- Jobs ↔ Chats tab-swap transition ----------
+   Sidebar (.drawer-chat-section-wrap / .job-pipeline-inner) and chatpane
+   (.drawer-chatpane-chats / .job-list) content swap together whenever
+   sidebarTab flips — including via a job-card click, which also flips it.
+   Deliberately enter-only: these are flex siblings, not stacked panels, so
+   if both the outgoing and incoming side were visible at once (a leave
+   transition running while the new content enters) they'd render side by
+   side/stacked for that window instead of overlapping — a layout glitch,
+   not a crossfade. Alpine hides the old content instantly (no leave
+   transition defined) and only the incoming content animates in. */
+.tabswap-enter {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), filter 200ms var(--ease-out);
+}
+.tabswap-enter-start {
+  opacity: 0;
+  transform: translateY(4px) scale(0.99);
+  filter: blur(2px);
+}
+.tabswap-enter-end {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+}
+/* Header bits (chat name / jobs heading / progress pill) are small and partly
+   inline, so they only fade — no transform, to avoid inline-transform jank. */
+.tabswap-fade-enter { transition: opacity 200ms var(--ease-out); }
+.tabswap-fade-enter-start { opacity: 0; }
+.tabswap-fade-enter-end { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .tabswap-enter, .tabswap-fade-enter { transition-duration: 1ms; }
+}
+
+/* ---------- ISA agent view (contact list + lead chat) ---------- */
+.drawer-isa-leadsbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--ai);
+  color: var(--ai);
+  background: #fff;
+  border-radius: 1000px;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.drawer-isa-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-light);
+}
+.drawer-contact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+.drawer-contact-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.drawer-contact-row:hover { background: var(--ai-lighter); }
+.drawer-contact-row.is-selected {
+  background: var(--ai-lighter);
+  border-color: var(--drawer-selected-border);
+}
+.drawer-contact-avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ai-light);
+  color: var(--ai-darker);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.drawer-contact-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.drawer-contact-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer-contact-rollup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-light);
+}
+.drawer-contact-rollup i { font-size: 10px; }
+.drawer-contact-rollup i + i { margin-left: 6px; }
+
+.drawer-isa-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+  color: var(--text-dark);
+}
+.drawer-isa-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--ai);
+  color: var(--ai-dark);
+  background: #fff;
+  border-radius: 1000px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.drawer-isa-tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--stroke);
+}
+.drawer-isa-tabs button {
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-light);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.drawer-isa-tabs button.is-active {
+  color: var(--drawer-brandalt);
+  border-bottom-color: var(--drawer-brandalt);
+}
+.drawer-isa-thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.drawer-isa-datedivider {
+  align-self: center;
+  font-size: 12px;
+  color: var(--text-light);
+}
+.drawer-isa-msg {
+  max-width: 70%;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-dark);
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+.drawer-isa-msg--mine {
+  align-self: flex-end;
+  background: #eef9f9;
+}
+.drawer-isa-msg--contact {
+  align-self: flex-start;
+  background: #f5f7f7;
+}
+.drawer-isa-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 16px;
+}
+.drawer-isa-draft {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-dark);
+}
+.drawer-isa-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.drawer-isa-fieldicons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer-isa-sendbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer-isa-clearbtn {
+  border: 1px solid var(--stroke);
+  background: #fff;
+  color: var(--text);
+  border-radius: 1000px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  cursor: pointer;
+}
+.drawer-isa-sendbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: var(--drawer-brandalt);
+  color: #fff;
+  border-radius: 1000px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  cursor: pointer;
+}
+
+/* ---------- Marketing agent view (routine list + deliverable cards) ---------- */
+.drawer-marketing-listhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.drawer-marketing-listhead-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.drawer-marketing-listhead-total {
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.drawer-marketing-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+.drawer-marketing-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.drawer-marketing-row:not(.is-selected):hover {
+  background: var(--ai-lighter);
+}
+.drawer-marketing-row.is-selected {
+  background: var(--drawer-tint);
+  border-color: var(--drawer-selected-border);
+}
+.drawer-marketing-iconbox {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--ai-lighter);
+  border: 1px solid var(--stroke);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: var(--ai-dark);
+}
+.drawer-marketing-datebox {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dark);
+  line-height: 1.2;
+}
+.drawer-marketing-datebox span:first-child {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--text-light);
+}
+.drawer-marketing-datebox span:last-child {
+  font-size: 15px;
+  font-weight: 700;
+}
+.drawer-marketing-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #7532fa;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
+}
+.drawer-marketing-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.drawer-marketing-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer-marketing-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-light);
+}
+.drawer-marketing-trigger i {
+  font-size: 10px;
+  color: var(--ai-dark);
+}
+
+.drawer-marketing-headblock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--stroke);
+}
+.drawer-marketing-titlerow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.drawer-marketing-titlerow .drawer-panel-toggle {
+  margin-top: 2px;
+}
+.drawer-marketing-title {
+  font-size: 18px;
+  line-height: 24px;
+  color: var(--text-dark);
+}
+.drawer-marketing-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-light);
+}
+.drawer-marketing-fires {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.drawer-marketing-fires i {
+  font-size: 11px;
+  color: var(--ai-dark);
+}
+
+.drawer-marketing-cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-content: start;
+}
+.drawer-marketing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  padding: 16px;
+  background: #fff;
+}
+.drawer-marketing-card-address p:first-child {
+  margin: 0 0 4px;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--text-dark);
+}
+.drawer-marketing-card-address p:last-child {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-light);
+}
+.drawer-marketing-card-divider {
+  height: 1px;
+  background: var(--stroke);
+}
+.drawer-marketing-card-rollup span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+.drawer-marketing-card-rollup p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text);
+}
+.drawer-marketing-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-light);
+}
+.drawer-marketing-card-meta i {
+  margin-right: 6px;
+}
+.drawer-marketing-card-by {
+  font-weight: 700;
+  color: var(--ai-dark);
+}
+
+/* ---------- Ops upsell view (marketing page) ---------- */
+/* Hallmark · pre-emit critique: P5 H4 E5 S4 R4 V5 */
+
+.drawer-body--ops {
+  gap: 0;
+}
+
+.drawer-ops-page {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 0 32px rgba(0, 0, 0, 0.1);
+  container-type: inline-size;
+  container-name: opspage;
+  /* Local type scale — perfect fourth (1.333), fluid on the two display sizes
+     via cqi so headings scale with the drawer's own width, not the viewport. */
+  --ops-fs-eyebrow: 11px;
+  --ops-fs-body: 15px;
+  --ops-fs-tile-h: 20px;
+  --ops-fs-section-h: 27px;
+  --ops-fs-cta-h: clamp(26px, 5cqi, 36px);
+  --ops-fs-hero-h: clamp(32px, 7cqi, 48px);
+}
+
+/* Backsplash: recycled header glow video (muted, blurred, low-opacity) plus two
+   abstract gradient blobs, sitting behind the scroll layer so it stays put while
+   content scrolls over it. The wash on top keeps it a "slight" tint, not a scene. */
+.drawer-ops-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.drawer-ops-bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.1;
+  filter: blur(6px) saturate(1.15);
+}
+.drawer-ops-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+}
+.drawer-ops-blob--a {
+  width: 320px;
+  height: 320px;
+  top: -90px;
+  right: -70px;
+  background: radial-gradient(circle, rgba(148, 120, 214, 0.35), transparent 70%);
+}
+.drawer-ops-blob--b {
+  width: 300px;
+  height: 300px;
+  top: 42%;
+  left: -90px;
+  background: radial-gradient(circle, rgba(89, 196, 196, 0.4), transparent 70%);
+}
+.drawer-ops-bg-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(203.95deg, rgba(148, 120, 214, 0.08) 8%, rgba(153, 225, 225, 0.06) 50%, rgba(255, 255, 255, 0.92) 88%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-ops-bg-video {
+    display: none;
+  }
+}
+
+.drawer-ops-scroll {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow-y: auto;
+  padding: 64px 56px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 88px;
+}
+
+.drawer-ops-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+  max-width: 620px;
+  margin: 0 auto;
+  padding-top: 8px;
+}
+
+.drawer-ops-eyebrow {
+  font-size: var(--ops-fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ai-dark);
+}
+
+.drawer-ops-headline {
+  font-size: var(--ops-fs-hero-h);
+  line-height: 1.1;
+  font-weight: 400;
+  color: var(--text-dark);
+  margin: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.drawer-ops-accent {
+  color: var(--ai-dark);
+}
+
+.drawer-ops-sub {
+  font-size: var(--ops-fs-body);
+  line-height: 1.6;
+  color: var(--text);
+  margin: 0;
+}
+
+.drawer-ops-cta-btn {
+  margin-top: 8px;
+  padding: 14px 28px;
+  border-radius: 999px;
+  border: none;
+  background: var(--ai);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms var(--ease-out);
+}
+.drawer-ops-cta-btn:hover {
+  background: var(--ai-dark);
+}
+.drawer-ops-cta-btn:active {
+  transform: scale(0.97);
+}
+.drawer-ops-cta-btn:focus-visible {
+  outline: 2px solid var(--ai-dark);
+  outline-offset: 2px;
+}
+
+.drawer-ops-tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.drawer-ops-tileshead {
+  margin: 0;
+  text-align: center;
+  font-size: var(--ops-fs-section-h);
+  font-weight: 400;
+  color: var(--text-dark);
+}
+
+.drawer-ops-tilegrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+@container opspage (max-width: 640px) {
+  .drawer-ops-tilegrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.drawer-ops-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  opacity: 0;
+  transform: translateY(14px);
+}
+.drawer-ops-tiles.is-revealed .drawer-ops-tile {
+  animation: opsTileIn 520ms var(--ease-out) forwards;
+}
+.drawer-ops-tiles.is-revealed .drawer-ops-tile:nth-child(1) {
+  animation-delay: 0ms;
+}
+.drawer-ops-tiles.is-revealed .drawer-ops-tile:nth-child(2) {
+  animation-delay: 90ms;
+}
+.drawer-ops-tiles.is-revealed .drawer-ops-tile:nth-child(3) {
+  animation-delay: 180ms;
+}
+@keyframes opsTileIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.drawer-ops-tilebar {
+  display: block;
+  width: 32px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ai-light);
+  margin-bottom: 4px;
+}
+
+.drawer-ops-tilenum {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ai-dark);
+}
+
+.drawer-ops-tile h4 {
+  margin: 0;
+  font-size: var(--ops-fs-tile-h);
+  font-weight: 400;
+  color: var(--text-dark);
+}
+
+.drawer-ops-tile p {
+  margin: 0;
+  font-size: var(--ops-fs-body);
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.drawer-ops-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+  padding: 56px 40px;
+  border-radius: 20px;
+  background: var(--ai-dark);
+  opacity: 0;
+  transform: translateY(20px) scale(0.98);
+}
+.drawer-ops-cta.is-revealed {
+  animation: opsCtaIn 560ms var(--ease-out) forwards;
+}
+@keyframes opsCtaIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.drawer-ops-cta-eyebrow {
+  font-size: var(--ops-fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  opacity: 0.85;
+}
+
+.drawer-ops-cta-headline {
+  margin: 0;
+  max-width: 480px;
+  font-size: var(--ops-fs-cta-h);
+  line-height: 1.25;
+  font-weight: 400;
+  color: #fff;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.drawer-ops-cta-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.drawer-ops-cta-primary {
+  padding: 12px 24px;
+  border-radius: 999px;
+  border: none;
+  background: #fff;
+  color: var(--ai-dark);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), background 160ms ease;
+}
+.drawer-ops-cta-primary:hover {
+  background: var(--ai-lighter);
+}
+.drawer-ops-cta-primary:active {
+  transform: scale(0.97);
+}
+
+.drawer-ops-cta-ghost {
+  padding: 12px 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--drawer-ops-ghost-border);
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), border-color 160ms ease, background 160ms ease;
+}
+.drawer-ops-cta-ghost:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+.drawer-ops-cta-ghost:active {
+  transform: scale(0.97);
+}
+
+.drawer-ops-cta-primary:focus-visible,
+.drawer-ops-cta-ghost:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Line-mask reveal: overflow-hidden wrapper + inner translateY(115%) -> 0.
+   CSS animations auto-restart when display toggles none -> visible, so this
+   replays every time the Ops tab is reopened via Alpine's x-show, with no JS. */
+.ops-mask {
+  display: block;
+  overflow: hidden;
+}
+.ops-mask-inner {
+  display: block;
+  transform: translateY(115%);
+  animation: opsMaskIn 640ms var(--ease-out) forwards;
+  animation-delay: var(--mask-delay, 0ms);
+}
+@keyframes opsMaskIn {
+  to {
+    transform: translateY(0);
+  }
+}
+
+.ops-fade {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: opsFadeIn 480ms var(--ease-out) forwards;
+  animation-delay: var(--fade-delay, 0ms);
+}
+@keyframes opsFadeIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops-mask-inner,
+  .ops-fade,
+  .drawer-ops-tile,
+  .drawer-ops-cta {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ---------- Chrome opt-in control (scaffold note) ---------- */
+.chrome-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--drawer-tint, #f5f5f5);
+  border: 1px solid var(--stroke);
+  border-radius: 1000px;
+}
+.chrome-toggle button {
+  border: 0;
+  background: transparent;
+  border-radius: 1000px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, transform 120ms ease-out;
+}
+.chrome-toggle button:hover:not(.is-active) { background: var(--ai-lighter); color: var(--ai-dark); }
+.chrome-toggle button:active { transform: scale(0.97); }
+.chrome-toggle button.is-active {
+  background: #fff;
+  color: var(--ai-dark);
+  box-shadow: 0 2px 8px rgba(117, 50, 250, 0.16);
+}
+
+/* ---------- Alt chrome (Figma mockup, node 9922:19139) ----------
+   CSS-only reskin of the header/agent-switcher/icon-buttons/body-wrapper.
+   No agent content below the header changes — sidebar, chatpane, and each
+   agent body (Coordinator/ISA/Marketing/Ops) are reused completely as-is. */
+.drawer-panel--alt-chrome {
+  /* mockup's outer "activity-panel" is bg-[#121212]; the thin black margin
+     lives under the header (as .drawer-body's own left inset below), so the
+     header itself — and its video — stays full-bleed edge to edge. */
+  background: #121212;
+  /* `transition` is a shorthand — a same-specificity rule setting it fully
+     replaces (not merges with) the base .drawer-panel transition list, which
+     was silently killing the slide transform transition here. Restate the
+     base list alongside the alt-chrome-only background fade. Slower than the
+     base .32s: this is also the touchpoint-merge handoff (see openDrawer in
+     app.js), and .32s didn't leave enough time to read the touchpoint
+     actually flattening into the edge rather than just getting covered by
+     the panel sliding over it. */
+  transition: background 200ms ease, transform .45s var(--easing);
+}
+
+.drawer-panel--alt-chrome .drawer-glow { display: none; }
+
+.drawer-panel--alt-chrome .drawer-header {
+  background: #121212;
+  height: 96px;
+  padding: 16px 24px;
+  overflow: hidden;
+  transition: background 200ms ease;
+}
+
+.drawer-header-bgvideo { display: none; }
+.drawer-panel--alt-chrome .drawer-header-bgvideo {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+.drawer-header-bgvideo-fade { display: none; }
+.drawer-panel--alt-chrome .drawer-header-bgvideo-fade {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0%, transparent 45%, #121212 100%);
+}
+.drawer-panel--alt-chrome .drawer-agents,
+.drawer-panel--alt-chrome .drawer-header-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.drawer-panel--alt-chrome .drawer-agents-divider { display: none; }
+
+.drawer-panel--alt-chrome .drawer-agent-pill.drawer-agent-pill--coordinator,
+.drawer-panel--alt-chrome .drawer-agents-group {
+  background: rgba(245, 247, 247, 0.2);
+  border: 1px solid #666;
+  border-radius: 1000px;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+.drawer-panel--alt-chrome .drawer-agent-pill.drawer-agent-pill--coordinator {
+  /* mockup's coordinator chip is a bigger, more prominent pill than the
+     ISA/Marketing/Ops group — 16px/600 text in a ~52px-tall chip vs 14px/600
+     in a 36px-tall one below. */
+  padding: 15px 24px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.drawer-panel--alt-chrome .drawer-agents-group { padding: 4px; gap: 4px; }
+
+.drawer-panel--alt-chrome .drawer-agent-pill {
+  border: 0;
+  background: transparent;
+  border-radius: 1000px;
+  padding: 7px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  color: #ebebeb;
+}
+.drawer-panel--alt-chrome .drawer-agent-pill:not(:disabled):not(.is-active):not(.is-selected):hover {
+  /* border-color, not `border: 0` — the coordinator pill picks up its 1px
+     border from the shared chip-container rule above; dropping the width
+     (rather than just hiding the color) shrinks its box by 2px and nudges
+     the ISA/Marketing/Ops group beside it. Recoloring keeps the box fixed. */
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.drawer-panel--alt-chrome .drawer-agent-pill.is-active,
+.drawer-panel--alt-chrome .drawer-agent-pill.is-selected {
+  border-color: transparent;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 2px 16px rgba(117, 50, 250, 0.16);
+}
+.drawer-panel--alt-chrome .drawer-agent-pill.is-selected:hover {
+  border-color: transparent;
+  background: #fff;
+  box-shadow: 0 2px 16px rgba(117, 50, 250, 0.16);
+}
+.drawer-panel--alt-chrome .drawer-agent-pill:disabled {
+  color: rgba(235, 235, 235, 0.5);
+}
+
+.drawer-panel--alt-chrome .drawer-header-divider {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.drawer-panel--alt-chrome .drawer-header .drawer-icon-circle {
+  /* Scoped to the dark header only — the same .drawer-icon-circle class is
+     reused by the Plan & context trigger button, which sits in the white
+     chatpane header. Applying this translucent-white treatment there made
+     its icon render white-on-white/invisible. */
+  background: rgba(255, 255, 255, 0.2);
+  border: 0;
+  color: #fff;
+  transition: background 160ms ease;
+}
+.drawer-panel--alt-chrome .drawer-header .drawer-icon-circle:hover {
+  background: rgba(255, 255, 255, 0.32);
+  color: #fff;
+}
+
+.drawer-panel--alt-chrome .drawer-body {
+  background: #fff;
+  border-radius: 24px 0 0 0;
+  padding: 16px;
+  margin-left: 8px;
+}
+
+/* ---------- Combined coordinator pattern ----------
+   Folds the AI Coordinator pill into the same pill group as ISA/Marketing/
+   Ops (same sizing), instead of its own larger pill beside the group. DOM
+   order is unchanged — the coordinator button is already first — so
+   .drawer-agents-group is switched to display:contents, which drops its own
+   box and lets ISA/Marketing/Ops lay out as direct flex items of
+   .drawer-agents right after it. The frosted-glass container that used to
+   belong to .drawer-agents-group moves up onto .drawer-agents itself so it
+   now wraps all four pills. Written per chrome style since each defines a
+   different glass tint for that container. */
+.drawer-panel--combined-coordinator .drawer-agents {
+  gap: 4px;
+}
+.drawer-panel--combined-coordinator .drawer-agents-group {
+  display: contents;
+}
+.drawer-panel--combined-coordinator .drawer-agent-pill.drawer-agent-pill--coordinator {
+  flex: 1 0 0;
+  height: 36px;
+  padding: 7px 20px;
+  font-size: 14px;
+  line-height: 22px;
+  border: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.drawer-panel--combined-coordinator:not(.drawer-panel--alt-chrome) .drawer-agents {
+  background: rgba(232, 243, 243, 0.3);
+  border: 1px solid #ebebeb;
+  border-radius: 1000px;
+  padding: 4px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.drawer-panel--combined-coordinator:not(.drawer-panel--alt-chrome) .drawer-agent-pill--coordinator:not(.is-active) {
+  background: transparent;
+}
+.drawer-panel--combined-coordinator.drawer-panel--alt-chrome .drawer-agents {
+  background: rgba(245, 247, 247, 0.2);
+  border: 1px solid #666;
+  border-radius: 1000px;
+  padding: 4px;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+.drawer-panel--combined-coordinator.drawer-panel--alt-chrome .drawer-agent-pill--coordinator:not(.is-active) {
+  background: transparent;
+}
+
+/* The drawer panel itself never scales or resizes on open — it slides in via
+   its existing plain .is-open transform, identical to default chrome. The
+   touchpoint's own flatten animation (width -> 0, height -> the panel's fixed
+   height) lives entirely in touchpoint.css / openDrawer(); see the comment
+   there for why. */

@@ -1,0 +1,1177 @@
+/* ===========================================================================
+   crm-shell.css — shared CRM chrome for the settings pages.
+   Design tokens (:root), base reset, top nav, left toolbar, section wrapper,
+   card + button primitives (extracted from index.html), plus the settings
+   tab-bar styles used across the settings tabs.
+   =========================================================================== */
+
+/* ---- Tokens + reset + page ---- */
+  :root {
+    /* Brand / palette — matches existing prototypes */
+    --brand: #59C4C4; --brand-dark: #4CA7A7; --brand-darkest: #336E7B;
+    --brand-light: #BDE7E7; --brand-lighter: #DEF3F3; --brand-lightest: #EEF9F9;
+    --primary: #FFFFFF; --backdrop: #F5F7F7; --accent: #FAFAFA;
+    /* CRM shell — tinted neutrals that wrap the page content */
+    --crm-bg: #F9FBFB; --crm-canvas: #F5F7F7;
+    --text-dark: #333333; --text: #666666; --text-light: #999999; --text-lightest: #C2C2C2;
+    --stroke: #EBEBEB; --stroke-dark: #E0E0E0;
+    --critical: #FA423C; --caution: #FFA826; --caution-light: #FAF1E6; --caution-dark: #AD6714;
+    --success: #46C771; --success-light: #EDFAF1; --success-dark: #177335;
+    --ai: #7532FA; --ai-light: #ECE6FA; --ai-lighter: #F3EEFD; --ai-dark: #6C36D9; --ai-darker: #572BAD;
+    --ai-border: #9478D6;
+    /* Drawer */
+    --drawer-width: 960px;
+    --drawer-shadow: 0 6px 20px 2px rgba(51,51,51,0.16);
+    --easing: cubic-bezier(.2,.7,.2,1);
+    /* Updated by JS to track the drawer's actual current width — drives the pinned page offset */
+    --drawer-current-width: 0px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--crm-bg); color: var(--text); font-family: "Open Sans", system-ui, -apple-system, sans-serif; font-size: 14px; line-height: 20px; }
+
+  /* ============== CRM shell ============== */
+  .page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--crm-bg);
+    /* When the drawer is pinned + open, the page makes room for it on the right.
+       Transition matches the drawer's slide-in timing for a smooth handoff. */
+    transition: padding-right .32s var(--easing);
+  }
+
+/* ---- Top nav + left toolbar + section wrapper + cards ---- */
+  /* ---------- Top nav ---------- */
+  .topnav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px 12px 18px;
+    flex-shrink: 0;
+  }
+  .brivity-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    width: 140px;
+    color: var(--brand);
+    font-weight: 800;
+    font-size: 17px;
+    text-decoration: none;
+  }
+  .brivity-logo .logo-mark {
+    width: 22px; height: 22px;
+    background: #FF7A45;
+    color: #fff;
+    display: grid; place-items: center;
+    border-radius: 4px;
+    font-size: 13px;
+    letter-spacing: 0;
+    transform: rotate(-8deg);
+  }
+  .topnav-center {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    justify-content: center;
+    max-width: 640px;
+  }
+  .gabbi-btn {
+    height: 36px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--brand);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--brand);
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .gabbi-btn i { font-size: 12px; }
+  .topnav-search {
+    height: 36px;
+    width: 377px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 16px;
+    background: var(--crm-canvas);
+    border: 1px solid var(--stroke-dark);
+    border-radius: 4px;
+    color: var(--text-light);
+    font-size: 14px;
+    cursor: text;
+  }
+  .topnav-search i { color: var(--text-light); font-size: 14px; }
+  .topnav-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .topnav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .refer-pill {
+    height: 24px;
+    padding: 4px 8px;
+    background: var(--brand);
+    border: none;
+    border-radius: 1000px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .icon-btn-ghost {
+    width: 24px;
+    height: 24px;
+    background: none;
+    border: none;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .icon-btn-ghost i { font-size: 18px; }
+  .activity-feed {
+    height: 36px;
+    padding: 8px 8px 8px 20px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid var(--text-lightest);
+    border-radius: 1000px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--brand);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .activity-feed .badge {
+    background: var(--brand);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 1000px;
+    min-width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 6px;
+  }
+  .avatar-pill {
+    background: rgba(89,196,196,0.10);
+    border: none;
+    border-radius: 1000px;
+    padding: 0 12px 0 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    cursor: pointer;
+    color: var(--brand);
+    font-weight: 600;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .avatar-pill .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 1000px;
+    border: 2px solid var(--brand);
+    background: linear-gradient(135deg, #F4C99B 0%, #C9885E 100%);
+    flex-shrink: 0;
+  }
+
+  /* ---------- CRM body (toolbar + content) ---------- */
+  .crm-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  /* ---------- Left toolbar ---------- */
+  .left-toolbar {
+    width: 60px;
+    background: var(--crm-bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 20px;
+    flex-shrink: 0;
+    gap: 28px;
+  }
+  .toolbar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: stretch;
+    width: 100%;
+  }
+  .toolbar-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    margin: 0 auto;
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    padding: 0;
+  }
+  .toolbar-btn i { font-size: 16px; }
+  .toolbar-btn { text-decoration: none; }                /* <a> variant matches <button> visuals */
+  .toolbar-btn.active { color: var(--brand); }
+  .toolbar-btn.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 5px;
+    height: 28px;
+    background: var(--brand);
+    border-radius: 0 4px 4px 0;
+  }
+  /* AI variant — used by the Agentic AI nav item. Hover gives a quiet purple tint so the
+     surface reads as "the AI place" even when not active; the active state lives on ai.html. */
+  .toolbar-btn.is-ai { color: var(--ai-darker); }
+  .toolbar-btn.is-ai:hover { color: var(--ai-dark); }
+  .toolbar-btn.is-ai.active { color: var(--ai-dark); }
+  .toolbar-btn.is-ai.active::before { background: var(--ai); }
+  .toolbar-collapse {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-light);
+    width: 24px;
+    height: 24px;
+    margin-right: 18px;
+    align-self: flex-end;
+    padding: 0;
+    display: grid;
+    place-items: center;
+  }
+  .toolbar-collapse i { font-size: 16px; }
+
+  /* ---------- Section wrapper (content area) ---------- */
+  .section-wrapper {
+    flex: 1 1 auto;
+    background: var(--crm-canvas);
+    border-top-left-radius: 12px;
+    box-shadow: -2px 0 8px rgba(0,0,0,0.12);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .crm-card {
+    background: #fff;
+    border: 1px solid var(--stroke);
+    border-radius: 8px;
+    padding: 32px;
+  }
+  .crm-hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 32px;
+  }
+  .crm-hero-text {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+    min-width: 0;
+  }
+  .crm-hero h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 36px;
+    color: var(--text);
+  }
+  .crm-hero p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-light);
+  }
+  .pill-cta {
+    height: 36px;
+    padding: 8px 20px;
+    background: var(--brand);
+    border: none;
+    border-radius: 1000px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 20px;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: background .15s ease;
+    flex-shrink: 0;
+  }
+  .pill-cta:hover { background: var(--brand-dark); }
+
+  .crm-card-row {
+    display: flex;
+    gap: 16px;
+  }
+  .crm-card-row .crm-card {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .crm-card h2 {
+    margin: 0 0 16px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 24px;
+    color: var(--text);
+  }
+  .crm-card > p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-light);
+  }
+
+
+/* ============================================================================
+   Settings — shared shell: Gabbi usage bar + left sub-nav + two-column frame.
+   Used by every settings-*.html tab (Automations, Memory, Skills, …).
+   ============================================================================ */
+
+/* Usage bar — full-width card above the settings frame */
+.gabbi-usage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: var(--primary);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+.gabbi-usage h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.gabbi-usage-right { display: flex; align-items: center; gap: 20px; }
+.gabbi-usage-meta { text-align: right; }
+.gabbi-usage-meta .gu-label { font-size: 14px; color: var(--text); }
+.gabbi-usage-meta .gu-sub { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+.gabbi-usage-pct { font-size: 28px; line-height: 36px; color: var(--ai-dark); }
+
+/* Frame — a bordered card holding [ sub-nav | body ] */
+.settings-frame {
+  display: flex;
+  background: var(--primary);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 520px;
+}
+
+/* Left sub-nav */
+.settings-nav {
+  width: 212px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--stroke);
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.settings-nav-group { display: flex; flex-direction: column; gap: 2px; }
+.settings-nav-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-lightest);
+  padding: 0 10px 4px;
+}
+.settings-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 22px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--text);
+  text-decoration: none;
+  transition: background .15s ease, color .15s ease;
+}
+.settings-nav-item:hover { background: var(--crm-canvas); color: var(--text-dark); }
+.settings-nav-item i { font-size: 11px; color: var(--text-lightest); }
+.settings-nav-item:focus-visible {
+  outline: 2px solid var(--brand-darkest);
+  outline-offset: 2px;
+}
+.settings-nav-item.is-active { color: var(--ai); font-weight: 600; }
+.settings-nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  background: var(--ai);
+  border-radius: 0 3px 3px 0;
+}
+
+/* Upsell nav entry — reads as a normal nav link with a light brand tint, not a CTA button */
+.settings-nav-item--upsell {
+  margin-top: 4px;
+  color: var(--brand-darkest);
+  font-weight: 500;
+}
+.settings-nav-item--upsell i { color: var(--brand-dark); font-size: 10px; }
+.settings-nav-item--upsell:hover {
+  background: var(--crm-canvas);
+  color: var(--brand-darkest);
+}
+.settings-nav-item--upsell.is-active {
+  background: var(--crm-canvas);
+}
+
+/* Role hire-status: unhired roles are dimmed, with a trailing "+" affordance,
+   consistent with the .drawer-agent-pill--unhired treatment elsewhere */
+.settings-nav-item--unhired {
+  color: var(--text-light);
+}
+.settings-nav-item--unhired i { color: var(--text-light); }
+.settings-nav-item--unhired:hover i { color: var(--text-dark); }
+
+/* Body — where each tab renders its content */
+.settings-frame-body {
+  flex: 1;
+  min-width: 0;
+  padding: 24px 28px;
+}
+
+/* Placeholder used by stub tabs (and any empty region) */
+.settings-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 280px;
+  color: var(--text-light);
+}
+.settings-placeholder .sp-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--ai-lighter);
+  color: var(--ai);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+.settings-placeholder h2 { margin: 6px 0 0; font-size: 17px; font-weight: 700; color: var(--text-dark); }
+.settings-placeholder p { margin: 0; font-size: 14px; max-width: 46ch; }
+
+/* ============================================================================
+   Settings — form primitives. Used by role-config tabs (ISA, Marketing, …)
+   that render real forms in the frame body instead of a placeholder.
+   ============================================================================ */
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 660px;
+}
+
+/* My Settings / Team Settings scope tabs — top of a role-config body */
+.sf-scope-tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--stroke);
+  margin-bottom: 32px;
+}
+.sf-scope-tab {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0 0 12px;
+  margin-bottom: -1px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-light);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color .15s ease, border-color .15s ease;
+}
+.sf-scope-tab:hover { color: var(--text); }
+.sf-scope-tab.is-active { color: var(--text-dark); border-bottom-color: var(--text-dark); }
+
+/* A titled group: heading + description + controls */
+.sf-section { display: flex; flex-direction: column; gap: 24px; }
+.sf-section-head { display: flex; flex-direction: column; gap: 8px; }
+.sf-section-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 400;                 /* Headline-3: regular by default */
+  line-height: 24px;
+  color: var(--text);
+}
+.sf-section-head.is-strong h2 { font-weight: 700; }   /* e.g. "Team Defaults" */
+.sf-desc { margin: 0; font-size: 14px; line-height: 20px; color: var(--text-light); }
+
+.sf-divider { border: 0; border-top: 1px solid var(--stroke); margin: 0; }
+
+/* Form field: label above input */
+.sf-field { display: flex; flex-direction: column; gap: 4px; }
+.sf-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text-light);
+}
+.sf-label .req { color: #F2714D; font-weight: 700; }
+
+.sf-input,
+.sf-select {
+  height: 36px;
+  padding: 8px 12px;
+  background: var(--backdrop);
+  border: 1px solid var(--text-lightest);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+}
+.sf-input::placeholder { color: var(--text-light); }
+.sf-input:focus,
+.sf-select:focus { outline: none; border-color: var(--brand); }
+.sf-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23666' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+  cursor: pointer;
+}
+.sf-field--sm { width: 143px; }
+.sf-field--time { width: 134px; }
+
+/* Checkbox row — checkbox + (title / optional sub-copy) */
+.sf-check { display: flex; align-items: flex-start; gap: 8px; }
+.sf-check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  border: 1px solid var(--text-lightest);
+  border-radius: 3px;
+  background: #fff;
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+}
+.sf-check input[type="checkbox"]:checked {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.sf-check input[type="checkbox"]:checked::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-0.5px, -1px);
+}
+.sf-check-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sf-check-text .sf-check-title { font-size: 14px; line-height: 20px; color: var(--text); }
+.sf-check-text .sf-check-sub { font-size: 14px; line-height: 20px; color: var(--text-light); }
+.sf-check > label,
+.sf-check-title { cursor: pointer; }
+.sf-check-group { display: flex; flex-direction: column; gap: 16px; }
+.sf-check-row { display: flex; gap: 24px; }
+.sf-check-row .sf-check { align-items: center; }
+.sf-check-row .sf-check input { margin-top: 0; }
+
+/* Filter tags (selected service areas) */
+.sf-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.sf-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 4px 4px 4px 8px;
+  background: var(--stroke);
+  border-radius: 1000px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+}
+.sf-tag button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--text);
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 1000px;
+  padding: 0;
+  font-size: 10px;
+}
+.sf-tag button:hover { background: rgba(0,0,0,0.06); }
+
+/* Search-style input with a trailing icon */
+.sf-search { position: relative; }
+.sf-search .sf-input { width: 100%; padding-right: 34px; }
+.sf-search > i {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-light);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* Service-area map */
+.sf-map {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--backdrop);
+}
+.sf-map-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sf-map-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.sf-map-overlay img { width: 48%; opacity: 0.9; }
+.sf-map-controls {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  gap: 8px;
+}
+.sf-map-seg {
+  display: inline-flex;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.sf-map-seg button {
+  border: 0;
+  border-right: 1px solid var(--stroke);
+  background: none;
+  height: 32px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+.sf-map-seg button:last-child { border-right: 0; }
+.sf-map-seg button.is-active { background: var(--backdrop); font-weight: 700; }
+.sf-map-zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.sf-map-zoom button {
+  border: 0;
+  border-bottom: 1px solid var(--stroke);
+  background: none;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  color: var(--text);
+}
+.sf-map-zoom button:last-child { border-bottom: 0; }
+
+/* Hours of operation layout */
+.sf-hours { display: flex; flex-wrap: wrap; gap: 48px; }
+.sf-hours-block { display: flex; align-items: flex-end; gap: 16px; }
+.sf-hours-dash { height: 36px; display: flex; align-items: center; color: var(--text); }
+
+/* Referral banner (brand-tinted) */
+.sf-banner {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  background: var(--brand-lightest);
+  border: 1px solid var(--brand-lighter);
+  border-radius: 4px;
+  color: var(--brand-darkest);
+}
+.sf-banner > i { font-size: 16px; margin-top: 2px; flex-shrink: 0; }
+.sf-banner-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.sf-banner-body strong { font-size: 14px; font-weight: 700; line-height: 20px; }
+.sf-banner-body em { font-size: 14px; line-height: 20px; font-style: italic; }
+.sf-pill-outline {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--brand);
+  border-radius: 1000px;
+  background: none;
+  color: var(--brand);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sf-pill-outline:hover { background: var(--brand-lightest); }
+
+/* Toggle switch */
+.sf-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.sf-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.sf-toggle .sf-toggle-track {
+  position: relative;
+  width: 40px;
+  height: 20px;
+  border-radius: 1000px;
+  background: var(--text-lightest);
+  transition: background .15s ease;
+  flex-shrink: 0;
+}
+.sf-toggle .sf-toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 1000px;
+  background: #fff;
+  transition: transform .15s ease;
+}
+.sf-toggle input:checked + .sf-toggle-track { background: var(--brand); }
+.sf-toggle input:checked + .sf-toggle-track::after { transform: translateX(20px); }
+.sf-toggle .sf-toggle-label { font-size: 14px; color: var(--text-light); }
+.sf-toggle input:checked ~ .sf-toggle-label { color: var(--text); }
+
+/* Floating save bar — appears only when the form has unsaved changes.
+   A dark pill anchored to the bottom-center of the viewport. */
+.sf-savebar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 8px 8px 20px;
+  background: var(--text-dark);
+  color: #fff;
+  border-radius: 1000px;
+  box-shadow: 0 10px 28px rgba(51,51,51,0.28);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 24px);
+  transition: opacity .2s var(--easing), transform .2s var(--easing), visibility .2s var(--easing);
+}
+.sf-savebar.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+.sf-savebar-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sf-savebar-msg i { color: var(--caution); font-size: 12px; }
+.sf-savebar-actions { display: flex; align-items: center; gap: 4px; }
+.sf-savebar-discard {
+  appearance: none;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  color: rgba(255,255,255,0.75);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 1000px;
+  transition: background .15s ease, color .15s ease;
+}
+.sf-savebar-discard:hover { color: #fff; background: rgba(255,255,255,0.12); }
+.sf-savebar-save {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  height: 34px;
+  padding: 0 18px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border-radius: 1000px;
+  transition: background .15s ease;
+}
+.sf-savebar-save:hover { background: var(--brand-dark); }
+
+/* Brand-colored variant of the scope tabs (used by Reporting) */
+.sf-scope-tabs.is-brand .sf-scope-tab.is-active {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+}
+
+/* ============================================================================
+   Reporting dashboard — Team/My reporting panel rendered in the frame body.
+   ============================================================================ */
+.rep-dash { display: flex; flex-direction: column; gap: 40px; }
+
+.rep-head { display: flex; flex-direction: column; gap: 20px; }
+.rep-head .sf-scope-tabs { margin-bottom: 0; }
+.rep-topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.rep-topbar .sf-select { width: 175px; }
+
+.rep-heading {
+  margin: 0 0 24px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--text);
+}
+
+/* Two columns (summary card | rollups) with an arrow between */
+.rep-columns { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+.rep-col { flex: 1 1 465px; min-width: 465px; max-width: 1000px; }
+.rep-arrow { color: var(--ai-dark); font-size: 28px; flex-shrink: 0; }
+
+/* ---- Left: Gabbi Messaging summary card ---- */
+.rep-summary {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(213,213,213,0.5);
+}
+.rep-hero {
+  padding: 16px;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(96.7deg, var(--brand) 1%, var(--ai-dark) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rep-hero-lead { font-size: 14px; line-height: 20px; }
+.rep-hero-big { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.rep-hero-big .num { font-size: 28px; line-height: 36px; }
+.rep-hero-big .unit { font-size: 14px; line-height: 20px; }
+
+.rep-summary-body { display: flex; flex-direction: column; }
+.rep-primary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 24px 24px;
+  text-align: center;
+}
+.rep-primary .rep-num { font-size: 18px; font-weight: 700; line-height: 24px; color: var(--text); }
+.rep-primary .rep-label { font-size: 14px; font-weight: 600; color: var(--text-light); }
+.rep-primary .rep-sub { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--text-light); }
+.rep-primary .rep-sub strong { color: var(--text); font-weight: 600; }
+.rep-primary .rep-hint { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--text-lightest); max-width: 44ch; }
+
+/* Section-heading pill that straddles a divider line */
+.rep-divider {
+  position: relative;
+  border-top: 1px solid var(--stroke);
+  display: flex;
+  justify-content: center;
+  margin: 0 24px;
+}
+.rep-pill {
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px 4px 4px;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 666px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+}
+.rep-pill .rep-pill-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 592px;
+  color: var(--brand);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+/* Two mid stats */
+.rep-mid-stats { display: flex; }
+.rep-mid-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 24px 16px;
+  text-align: center;
+}
+.rep-mid-stat .rep-num { font-size: 18px; font-weight: 700; line-height: 24px; color: var(--text); }
+.rep-mid-stat .rep-label { font-size: 14px; font-weight: 600; color: var(--text-light); }
+.rep-mid-stat .rep-hint { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--text-lightest); }
+
+/* Four secondary stats with vertical dividers */
+.rep-sec-stats { display: flex; padding: 16px; }
+.rep-sec-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 8px;
+  text-align: center;
+}
+.rep-sec-stat + .rep-sec-stat { border-left: 1px solid var(--stroke); }
+.rep-sec-stat .rep-num { font-size: 18px; line-height: 24px; color: var(--text); }
+.rep-sec-stat .rep-label { font-size: 14px; line-height: 20px; color: var(--text); }
+
+/* ---- Right: rollup grid + insights ---- */
+.rep-right { display: flex; flex-direction: column; gap: 24px; }
+.rep-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.rep-rollup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px 24px 16px;
+  background: #fff;
+  border: 1px solid var(--brand);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(213,213,213,0.5);
+  min-width: 200px;
+}
+.rep-rollup-top { display: flex; align-items: center; justify-content: space-between; }
+.rep-rollup-top .rep-num { font-size: 28px; line-height: 36px; color: var(--text); }
+.rep-rollup-top i { font-size: 22px; color: var(--brand); opacity: 0.7; }
+.rep-rollup .rep-label { font-size: 14px; font-weight: 600; color: var(--text-light); }
+.rep-rollup .rep-hint { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--text-lightest); margin-top: 4px; }
+
+.rep-insights {
+  position: relative;
+  margin-top: 6px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(213,213,213,0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.rep-insights-badge {
+  position: absolute;
+  top: -18px;
+  left: 20px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: #fff;
+  border: 1px solid var(--brand);
+  border-radius: 666px;
+  color: var(--brand);
+  font-size: 14px;
+}
+.rep-insights-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, var(--brand), var(--ai-dark));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.rep-insights-body { margin: 0; font-size: 18px; line-height: 24px; color: var(--text); }
+
+/* ============================================================================
+   Prototype admin surface — floating pill + popover panel (settings-admin.js)
+   ============================================================================ */
+.admin-fab {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(38, 38, 38, 0.55);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  opacity: 0.55;
+  transition: opacity .15s ease, background .15s ease;
+}
+.admin-fab:hover,
+.admin-fab.is-active { opacity: 1; background: #262626; }
+.admin-fab i { font-size: 12px; }
+
+.admin-panel {
+  position: fixed;
+  bottom: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 61;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  background: var(--primary);
+  border: 1px solid var(--stroke-dark);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(51, 51, 51, 0.22);
+  overflow: hidden;
+}
+.admin-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--stroke);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+.admin-panel-close {
+  border: 0; background: none; cursor: pointer; color: var(--text-light);
+  width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 5px;
+}
+.admin-panel-close:hover { background: var(--crm-canvas); color: var(--text-dark); }
+.admin-panel-body { padding: 14px; display: flex; flex-direction: column; gap: 16px; }
+
+/* One control row inside the panel */
+.admin-control { display: flex; flex-direction: column; gap: 8px; }
+.admin-control-label { font-size: 13px; font-weight: 700; color: var(--text-dark); }
+
+/* Segmented pill toggle (Modal | Drawer) */
+.admin-seg {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--crm-canvas);
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+}
+.admin-seg-opt {
+  appearance: none; border: 0; background: none; cursor: pointer; font-family: inherit;
+  flex: 1;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.admin-seg-opt.is-active {
+  background: var(--primary);
+  color: var(--ai);
+  box-shadow: 0 1px 3px rgba(51, 51, 51, 0.14);
+}

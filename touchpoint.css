@@ -1,0 +1,231 @@
+/* ===========================================================================
+   touchpoint.css — right-edge AI drawer touchpoint (dark/sparkle variant only).
+   Extracted from shared/gabbi-drawer.css. Scoped locally to this prototype
+   (rather than added to shared/) because the drawer itself is being
+   redesigned — this touchpoint is expected to change along with it.
+   Depends on design tokens from shared/crm-shell.css (--ai, --ai-lighter).
+   Deliberately excludes the notification-ping / hand-wave / morph
+   microinteractions — those are tied to job/event wiring that doesn't exist
+   in this scaffold yet.
+   =========================================================================== */
+
+.right-edge-touchpoint {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  z-index: 90;
+  --re-cove-top: #fff;
+  --re-cove-bottom: #fff;
+  --re-cove-border: #D8C8FA;
+  background: #fff;
+  border: 1px solid #D8C8FA;
+  border-right: 0;
+  border-top-left-radius: 16px;
+  border-bottom-left-radius: 16px;
+  box-shadow: 0 0 12px rgba(0,0,0,0.16);
+  padding: 24px 8px 24px 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: background .18s ease, border-color .22s ease, box-shadow .22s ease;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.right-edge-touchpoint[hidden] { display: none; }
+
+/* Font Awesome 6 Free doesn't ship the `sparkles` glyph (it's Pro-only), so every
+   <i class="fa-solid fa-sparkles"></i> in the markup renders as an empty box. Ported
+   from shared/gabbi-drawer.css so the toolbar AI icon, GABBI button, and every other
+   sparkle slot across index.html and the ported settings pages render correctly here too. */
+.fa-solid.fa-sparkles::before,
+.fa-sparkles::before {
+  content: '' !important;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M15.3516 3.99328L18 3L18.9938 0.351141C19.0734 0.139922 19.275 0 19.5 0C19.725 0 19.9266 0.139922 20.0062 0.351141L21 3L23.6484 3.99328C23.8594 4.0725 24 4.27453 24 4.5C24 4.725 23.8594 4.92656 23.6484 5.00625L21 6L20.0062 8.64844C19.9266 8.85938 19.725 9 19.5 9C19.275 9 19.0734 8.85938 18.9938 8.64844L18 6L15.3516 5.00625C15.0984 4.92656 15 4.725 15 4.5C15 4.27453 15.0984 4.0725 15.3516 3.99328ZM12.0844 8.77969L17.4281 11.25C17.6953 11.3719 17.8641 11.6391 17.8641 11.9344C17.8641 12.225 17.6953 12.4922 17.4281 12.6141L12.0844 15.0844L9.61406 20.4281C9.49219 20.6953 9.225 20.8641 8.93438 20.8641C8.63906 20.8641 8.37187 20.6953 8.25 20.4281L5.77969 15.0844L0.435562 12.6141C0.170016 12.4922 0 12.225 0 11.9344C0 11.6391 0.170016 11.3719 0.435562 11.25L5.77969 8.77969L8.25 3.43547C8.37187 3.17016 8.63906 3 8.93438 3C9.225 3 9.49219 3.17016 9.61406 3.43547L12.0844 8.77969ZM18.9938 15.3516C19.0734 15.0984 19.275 15 19.5 15C19.725 15 19.9266 15.0984 20.0062 15.3516L21 18L23.6484 18.9938C23.8594 19.0734 24 19.275 24 19.5C24 19.725 23.8594 19.9266 23.6484 20.0062L21 21L20.0062 23.6484C19.9266 23.8594 19.725 24 19.5 24C19.275 24 19.0734 23.8594 18.9938 23.6484L18 21L15.3516 20.0062C15.0984 19.9266 15 19.725 15 19.5C15 19.275 15.0984 19.0734 15.3516 18.9938L18 18L18.9938 15.3516Z' fill='black'/></svg>") center / contain no-repeat;
+          mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M15.3516 3.99328L18 3L18.9938 0.351141C19.0734 0.139922 19.275 0 19.5 0C19.725 0 19.9266 0.139922 20.0062 0.351141L21 3L23.6484 3.99328C23.8594 4.0725 24 4.27453 24 4.5C24 4.725 23.8594 4.92656 23.6484 5.00625L21 6L20.0062 8.64844C19.9266 8.85938 19.725 9 19.5 9C19.275 9 19.0734 8.85938 18.9938 8.64844L18 6L15.3516 5.00625C15.0984 4.92656 15 4.725 15 4.5C15 4.27453 15.0984 4.0725 15.3516 3.99328ZM12.0844 8.77969L17.4281 11.25C17.6953 11.3719 17.8641 11.6391 17.8641 11.9344C17.8641 12.225 17.6953 12.4922 17.4281 12.6141L12.0844 15.0844L9.61406 20.4281C9.49219 20.6953 9.225 20.8641 8.93438 20.8641C8.63906 20.8641 8.37187 20.6953 8.25 20.4281L5.77969 15.0844L0.435562 12.6141C0.170016 12.4922 0 12.225 0 11.9344C0 11.6391 0.170016 11.3719 0.435562 11.25L5.77969 8.77969L8.25 3.43547C8.37187 3.17016 8.63906 3 8.93438 3C9.225 3 9.49219 3.17016 9.61406 3.43547L12.0844 8.77969ZM18.9938 15.3516C19.0734 15.0984 19.275 15 19.5 15C19.725 15 19.9266 15.0984 20.0062 15.3516L21 18L23.6484 18.9938C23.8594 19.0734 24 19.275 24 19.5C24 19.725 23.8594 19.9266 23.6484 20.0062L21 21L20.0062 23.6484C19.9266 23.8594 19.725 24 19.5 24C19.275 24 19.0734 23.8594 18.9938 23.6484L18 21L15.3516 20.0062C15.0984 19.9266 15 19.725 15 19.5C15 19.275 15.0984 19.0734 15.3516 18.9938L18 18L18.9938 15.3516Z' fill='black'/></svg>") center / contain no-repeat;
+  vertical-align: -0.125em;
+}
+
+/* Outward coves — the tab's top & bottom edges flare out to meet the viewport
+   edge, so the tab reads as fused to the screen edge. */
+.right-edge-touchpoint::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -16px;
+  bottom: -16px;
+  width: 16px;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 0% 0%,   transparent 15px, var(--re-cove-border) 15px, var(--re-cove-border) 16px, var(--re-cove-top) 16px)    right top    / 16px 16px no-repeat,
+    radial-gradient(circle at 0% 100%, transparent 15px, var(--re-cove-border) 15px, var(--re-cove-border) 16px, var(--re-cove-bottom) 16px) right bottom / 16px 16px no-repeat;
+}
+
+.right-edge-touchpoint:hover {
+  background: var(--ai-lighter);
+  border-color: var(--ai);
+  box-shadow: 0 0 14px rgba(117, 50, 250, 0.16);
+}
+.re-badge {
+  background: var(--ai);
+  color: #fff;
+  border-radius: 1000px;
+  min-width: 24px;
+  height: 24px;
+  padding: 2px 4px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+/* ---------- Dark/sparkle right-edge variant ---------- */
+.right-edge-touchpoint--dark {
+  --re-dark-base: #131313;
+  --re-aurora-bg:
+    radial-gradient(ellipse 220% 95% at 50% 108%, rgba(155, 90, 235, 0.42) 0%, transparent 75%),
+    radial-gradient(ellipse 160% 65% at 65% 92%, rgba(205, 150, 255, 0.28) 0%, transparent 75%),
+    var(--re-dark-base);
+  background: var(--re-aurora-bg);
+  background-size: 150% 150%;
+  background-position: 50% 50%;
+  border-color: var(--re-dark-base);
+  box-shadow: 0 0 14px rgba(0,0,0,0.32);
+  gap: 16px;
+  padding: 28px 8px 28px 12px;
+}
+.right-edge-touchpoint--dark:hover {
+  --re-dark-base: #2a2a2a;
+  background: var(--re-aurora-bg);
+  background-size: 150% 150%;
+  border-color: var(--ai);
+  box-shadow: 0 0 18px rgba(117, 50, 250, 0.32);
+  animation: re-aurora-drift 9s ease-in-out infinite;
+}
+@keyframes re-aurora-drift {
+  0%   { background-position: 30% 55%; }
+  25%  { background-position: 65% 40%; }
+  50%  { background-position: 55% 70%; }
+  75%  { background-position: 40% 50%; }
+  100% { background-position: 30% 55%; }
+}
+.right-edge-touchpoint--dark .re-badge-slot { order: 2; }
+.right-edge-touchpoint--dark .re-sparkle    { order: 1; }
+.right-edge-touchpoint--dark .re-badge {
+  background: #D8C8FA;
+  color: #3B1487;
+}
+.right-edge-touchpoint--dark::before {
+  left: 0;
+  right: 0;
+  width: auto;
+  background: var(--re-aurora-bg);
+  background-size: 150% 150%;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+  -webkit-mask:
+    radial-gradient(circle at 0% 0%,   transparent 15.5px, #000 16px) right top    / 16px 16px no-repeat,
+    radial-gradient(circle at 0% 100%, transparent 15.5px, #000 16px) right bottom / 16px 16px no-repeat;
+          mask:
+    radial-gradient(circle at 0% 0%,   transparent 15.5px, #000 16px) right top    / 16px 16px no-repeat,
+    radial-gradient(circle at 0% 100%, transparent 15.5px, #000 16px) right bottom / 16px 16px no-repeat;
+}
+.re-sparkle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: #ECE6FA;
+}
+.re-sparkle svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  transition: opacity 200ms var(--ease-in-out), transform 200ms var(--ease-in-out), filter 200ms var(--ease-in-out);
+}
+/* Sparkle <-> up/down-arrow morph — signals drag mode is active. A plain cross-fade
+   would read as two unrelated icons swapping, since they don't share geometry — so
+   each icon blurs as it fades out and sharpens as it fades in. For one moment
+   mid-transition both icons sit softly blurred on top of each other, which tricks
+   the eye into reading it as a single shape morphing rather than a swap (Emil
+   Kowalski's "blur bridges the gap" trick for imperfect cross-fades). The
+   counter-rotation adds a twist so it doesn't just dissolve in place. ease-in-out
+   (not ease-out) because this is on-screen morphing, not an enter/exit. Never
+   scale(0) — 0.9 keeps a hinted-at shape throughout. */
+.re-icon-drag {
+  opacity: 0;
+  filter: blur(3px);
+  transform: scale(0.9) rotate(-16deg);
+}
+.right-edge-touchpoint--dragging .re-icon-default {
+  opacity: 0;
+  filter: blur(3px);
+  transform: scale(0.9) rotate(16deg);
+}
+.right-edge-touchpoint--dragging .re-icon-drag {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1) rotate(0deg);
+}
+
+/* ---------- Touchpoint flatten (dark chrome only) ----------
+   openDrawer() in app.js pins this element's on-screen rect as literal inline
+   top/width/height (replacing the top:50%/translateY(-50%) centering above,
+   which can't be transitioned smoothly), then flips to width:0/height:(the
+   drawer panel's fixed height)/top:0 on the next frame. The panel itself never
+   scales — it just slides via its own transform — so this is a real box-model
+   resize, not a transform scale, keeping the border/radius crisp as the tab
+   thins into a vanishing line at the fixed right edge instead of distorting
+   into an ellipse. */
+.right-edge-touchpoint--flattening {
+  z-index: 101; /* briefly paint above the incoming .drawer-panel (z-index: 100)
+                    so the flatten reads as merging into its edge instead of
+                    vanishing the instant the panel starts covering it */
+  overflow: hidden;
+  pointer-events: none;
+}
+.right-edge-touchpoint--flattening::before {
+  transition: opacity 120ms ease;
+  opacity: 0;
+}
+.right-edge-touchpoint--flattening .re-badge-slot,
+.right-edge-touchpoint--flattening .re-sparkle {
+  transition: opacity 100ms ease;
+  opacity: 0;
+}
+
+/* ---------- Hold-to-reposition (press ~1s, then drag vertically along the viewport) ----------
+   Driven from app.js. transform is owned entirely by JS for the whole gesture (it pins
+   translateY(-50%) into a literal top/transform:scale(1) the moment a hold is confirmed,
+   the same conversion trick openDrawer's flatten already uses), so these classes only
+   carry transition timing plus the non-transform cues — never a transform value of
+   their own, which would fight the live scale JS is setting. */
+.right-edge-touchpoint--holding {
+  transition: transform 320ms linear, box-shadow 320ms linear;
+  box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.22), 0 0 16px rgba(117, 50, 250, 0.28);
+}
+.right-edge-touchpoint--dragging {
+  transition: transform 140ms var(--ease-out), box-shadow 160ms ease;
+  cursor: grabbing;
+  box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.3), 0 10px 28px rgba(0, 0, 0, 0.32);
+  z-index: 95;
+}
+.right-edge-touchpoint--settling {
+  transition: top 320ms var(--easing), transform 200ms var(--ease-out);
+}

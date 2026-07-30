@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skills · AI Settings · Brivity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="./crm-shell.css">
+<link rel="stylesheet" href="./touchpoint.css">
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+
+<div class="page" x-data="app()" @keydown.escape.window="closeDrawer()" x-init="window.__aiApp = $data">
+
+  <header class="topnav" aria-label="Top navigation">
+    <a href="index.html" class="brivity-logo" aria-label="Brivity home"><span class="logo-mark">B</span> BRIVITY</a>
+    <div class="topnav-center">
+      <button class="gabbi-btn" type="button"><i class="fa-solid fa-sparkles"></i> GABBI</button>
+      <div class="topnav-search" role="search"><span>Search by name, address, phone, or MLS#</span><i class="fa-solid fa-magnifying-glass"></i></div>
+    </div>
+    <div class="topnav-right">
+      <div class="topnav-actions">
+        <button class="refer-pill" type="button">Refer a Friend</button>
+        <button class="icon-btn-ghost" type="button" aria-label="App switcher"><i class="fa-solid fa-table-cells-large"></i></button>
+        <button class="icon-btn-ghost" type="button" aria-label="Help"><i class="fa-regular fa-circle-question"></i></button>
+      </div>
+      <button class="activity-feed" type="button">Activity Feed <span class="badge">29</span></button>
+      <button class="avatar-pill" type="button" aria-label="Jessica · account"><span class="avatar" aria-hidden="true"></span> Jessica</button>
+    </div>
+  </header>
+
+  <div class="crm-body">
+
+    <aside class="left-toolbar" aria-label="Primary navigation">
+      <nav class="toolbar-nav" aria-label="Sections">
+        <a class="toolbar-btn" href="index.html" aria-label="Dashboard"><i class="fa-solid fa-gauge-high"></i></a>
+        <a class="toolbar-btn is-ai" href="settings-crm.html" aria-label="Agentic AI"><i class="fa-solid fa-sparkles"></i></a>
+        <button class="toolbar-btn" type="button" aria-label="Inbox"><i class="fa-solid fa-inbox"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Leads"><i class="fa-solid fa-droplet"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="People"><i class="fa-solid fa-user"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Map"><i class="fa-solid fa-map-location-dot"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Listings"><i class="fa-solid fa-house"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Jobs"><i class="fa-solid fa-list-check"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Integrations"><i class="fa-solid fa-puzzle-piece"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Reports"><i class="fa-solid fa-chart-column"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Marketing"><i class="fa-solid fa-bullhorn"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Transactions"><i class="fa-solid fa-suitcase"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Sites"><i class="fa-solid fa-window-maximize"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Dialer"><i class="fa-solid fa-phone"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Calendar"><i class="fa-solid fa-calendar-day"></i></button>
+        <button class="toolbar-btn" type="button" aria-label="Launch"><i class="fa-solid fa-rocket"></i></button>
+        <a class="toolbar-btn active" href="settings-automations.html" aria-current="page" aria-label="Settings"><i class="fa-solid fa-gear"></i></a>
+      </nav>
+      <button class="toolbar-collapse" type="button" aria-label="Collapse navigation"><i class="fa-regular fa-square-caret-right"></i></button>
+    </aside>
+
+    <main class="section-wrapper" aria-label="AI Settings">
+
+      <div class="gabbi-usage">
+        <h1>Brivity AI</h1>
+        <div class="gabbi-usage-right">
+          <div class="gabbi-usage-meta">
+            <div class="gu-label">Total AI Usage</div>
+            <div class="gu-sub">32,009,098 tokens across 5 users</div>
+          </div>
+          <div class="gabbi-usage-pct">43%</div>
+        </div>
+      </div>
+
+      <div class="settings-frame">
+        <nav class="settings-nav" aria-label="AI settings sections">
+          <div class="settings-nav-group">
+            <span class="settings-nav-label">General</span>
+            <a class="settings-nav-item" href="settings-crm.html">README</a>
+            <a class="settings-nav-item" href="settings-deliverables.html">Deliverables</a>
+            <a class="settings-nav-item" href="settings-reporting.html">Reporting</a>
+          </div>
+          <div class="settings-nav-group">
+            <span class="settings-nav-label">Roles</span>
+            <a class="settings-nav-item" href="settings-isa.html">ISA</a>
+            <a class="settings-nav-item settings-nav-item--unhired" href="settings-marketing.html">Marketing <i class="fa-solid fa-plus"></i></a>
+            <a class="settings-nav-item settings-nav-item--upsell" href="settings-hire-roles.html">Recommended Roles <i class="fa-solid fa-chart-line"></i></a>
+          </div>
+          <div class="settings-nav-group">
+            <span class="settings-nav-label">Configuration</span>
+            <a class="settings-nav-item" href="settings-automations.html">Automations</a>
+            <a class="settings-nav-item" href="settings-custom-instructions.html">Custom Instructions</a>
+            <a class="settings-nav-item" href="settings-memory.html">Memory</a>
+            <a class="settings-nav-item" href="settings-connectors.html">Tools &amp; Connectors</a>
+            <a class="settings-nav-item is-active" href="settings-skills.html" aria-current="page">Skills</a>
+          </div>
+          <div class="settings-nav-group">
+            <span class="settings-nav-label">Access</span>
+            <a class="settings-nav-item" href="settings-users.html">Users</a>
+            <a class="settings-nav-item" href="#">Billing <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+          </div>
+        </nav>
+        <div class="settings-frame-body">
+          <div class="settings-placeholder">
+            <span class="sp-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            <h2>Skills</h2>
+            <p>Higher-order capabilities your agents know how to perform. — coming soon.</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- ============== AI drawer touchpoint (dark/sparkle variant) ============== -->
+  <button class="right-edge-touchpoint right-edge-touchpoint--dark" type="button"
+          aria-label="Open AI activity (29 unread)" x-ref="touchpoint"
+          @click="openDrawer($event)" x-show="!drawerOpen || touchpointFlattening">
+    <span class="re-badge-slot">
+      <span class="re-badge"><span class="badge-counter"><span>29</span></span></span>
+    </span>
+    <span class="re-sparkle" aria-hidden="true">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">
+        <path d="M15.3516 3.99328L18 3L18.9938 0.351141C19.0734 0.139922 19.275 0 19.5 0C19.725 0 19.9266 0.139922 20.0062 0.351141L21 3L23.6484 3.99328C23.8594 4.0725 24 4.27453 24 4.5C24 4.725 23.8594 4.92656 23.6484 5.00625L21 6L20.0062 8.64844C19.9266 8.85938 19.725 9 19.5 9C19.275 9 19.0734 8.85938 18.9938 8.64844L18 6L15.3516 5.00625C15.0984 4.92656 15 4.725 15 4.5C15 4.27453 15.0984 4.0725 15.3516 3.99328ZM12.0844 8.77969L17.4281 11.25C17.6953 11.3719 17.8641 11.6391 17.8641 11.9344C17.8641 12.225 17.6953 12.4922 17.4281 12.6141L12.0844 15.0844L9.61406 20.4281C9.49219 20.6953 9.225 20.8641 8.93438 20.8641C8.63906 20.8641 8.37187 20.6953 8.25 20.4281L5.77969 15.0844L0.435562 12.6141C0.170016 12.4922 0 12.225 0 11.9344C0 11.6391 0.170016 11.3719 0.435562 11.25L5.77969 8.77969L8.25 3.43547C8.37187 3.17016 8.63906 3 8.93438 3C9.225 3 9.49219 3.17016 9.61406 3.43547L12.0844 8.77969ZM18.9938 15.3516C19.0734 15.0984 19.275 15 19.5 15C19.725 15 19.9266 15.0984 20.0062 15.3516L21 18L23.6484 18.9938C23.8594 19.0734 24 19.275 24 19.5C24 19.725 23.8594 19.9266 23.6484 20.0062L21 21L20.0062 23.6484C19.9266 23.8594 19.725 24 19.5 24C19.275 24 19.0734 23.8594 18.9938 23.6484L18 21L15.3516 20.0062C15.0984 19.9266 15 19.725 15 19.5C15 19.275 15.0984 19.0734 15.3516 18.9938L18 18L18.9938 15.3516Z" fill="currentColor"/>
+      </svg>
+    </span>
+  </button>
+
+  <!-- ============== AI activity panel (chat tab) ============== -->
+  <aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="AI activity panel" x-ref="drawerPanel"
+         :class="{ 'is-open': drawerOpen, 'drawer-panel--alt-chrome': chromeStyle === 'alt', 'drawer-panel--combined-coordinator': coordinatorPattern === 'combined' }" :aria-hidden="!drawerOpen"
+         x-init="new ResizeObserver(([entry]) => syncInfoPanelWidth(entry.contentRect.width)).observe($el)">
+
+    <!-- Drag the left edge to resize -->
+    <div class="drawer-resize-handle" id="drawerResizeHandle" role="separator" aria-orientation="vertical" aria-label="Resize panel" title="Drag to resize"></div>
+
+    <!-- Video glow band -->
+    <div class="drawer-glow">
+      <video class="drawer-glow-video" src="./light-mode-header.mp4" autoplay muted loop playsinline
+             x-ref="glowVideo" x-init="if (prefersReducedMotion) $refs.glowVideo.pause()"></video>
+      <div class="drawer-glow-fade"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="drawer-header">
+      <video class="drawer-header-bgvideo" src="./black-background.mp4" autoplay muted loop playsinline
+             x-ref="headerBgVideo" x-init="if (prefersReducedMotion) $refs.headerBgVideo.pause()"></video>
+      <div class="drawer-header-bgvideo-fade" aria-hidden="true"></div>
+      <div class="drawer-agents">
+        <button class="drawer-agent-pill drawer-agent-pill--coordinator" type="button" :class="{ 'is-active': activeAgent === 'coordinator' }" @click="activeAgent = 'coordinator'">AI Coordinator</button>
+        <span class="drawer-agents-divider" aria-hidden="true"></span>
+        <div class="drawer-agents-group">
+          <button class="drawer-agent-pill" type="button" :class="{ 'is-selected': activeAgent === 'isa' }" @click="activeAgent = 'isa'">ISA</button>
+          <button class="drawer-agent-pill" type="button" :class="{ 'is-selected': activeAgent === 'marketing' }" @click="activeAgent = 'marketing'">Marketing</button>
+          <button class="drawer-agent-pill drawer-agent-pill--unhired" type="button" :class="{ 'is-selected': activeAgent === 'ops' }" @click="activeAgent = 'ops'">Ops</button>
+        </div>
+      </div>
+      <div class="drawer-header-actions">
+        <button class="drawer-icon-circle" type="button" aria-label="Help"><i class="fa-regular fa-circle-question"></i></button>
+        <span class="drawer-header-divider" aria-hidden="true"></span>
+        <button class="drawer-icon-circle" type="button" aria-label="Expand"><i class="fa-solid fa-expand"></i></button>
+        <button class="drawer-icon-circle" type="button" aria-label="Pin"><i class="fa-solid fa-thumbtack"></i></button>
+        <button class="drawer-icon-circle" type="button" aria-label="Close" @click="closeDrawer()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </header>
+
+    <!-- Body: AI Coordinator (Jobs/Chats) -->
+    <div class="drawer-body" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }" x-show="activeAgent === 'coordinator'">
+      <aside class="drawer-sidebar" :class="{ 'is-collapsed': sidebarCollapsed }" aria-label="Chats and jobs" :aria-hidden="sidebarCollapsed">
+        <div class="drawer-tabtoggle" role="tablist">
+          <button type="button" role="tab" :class="{ 'is-active': sidebarTab === 'jobs' }" @click="sidebarTab = 'jobs'">Jobs</button>
+          <button type="button" role="tab" :class="{ 'is-active': sidebarTab === 'chats' }" @click="sidebarTab = 'chats'">Chats</button>
+        </div>
+
+        <div class="drawer-quickbar" :class="{ 'is-search-active': chatSearchActive }">
+          <button type="button" class="drawer-quickbar-btn" aria-label="New chat" title="New chat" @click="startNewChat()">
+            <i class="fa-solid fa-pen-to-square"></i>
+          </button>
+          <div class="drawer-quickbar-btn drawer-quickbar-search" :class="{ 'is-expanded': chatSearchActive }"
+               @click="!chatSearchActive && openChatSearch()" @click.outside="chatSearchActive && closeChatSearch()">
+            <i class="fa-solid fa-magnifying-glass" x-show="!chatSearchActive"></i>
+            <div class="drawer-quickbar-search-field" x-show="chatSearchActive"
+                 x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end"
+                 x-transition:leave="qb-search-leave" x-transition:leave-start="qb-search-leave-start" x-transition:leave-end="qb-search-leave-end">
+              <i class="fa-solid fa-magnifying-glass drawer-chat-search-icon" x-show="chatSearchQuery.length === 0"></i>
+              <input type="text" class="drawer-chat-search" placeholder="Search" x-model="chatSearchQuery" x-ref="chatSearchInput"
+                     @click.stop @keydown.escape.stop="chatSearchQuery.length ? chatSearchQuery = '' : closeChatSearch()">
+              <button type="button" class="drawer-chat-search-clear" x-show="chatSearchQuery.length > 0"
+                      @click.stop="chatSearchQuery = ''" aria-label="Clear search">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="drawer-quickbar-search-close" x-show="chatSearchActive"
+                  x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end"
+                  x-transition:leave="qb-search-leave" x-transition:leave-start="qb-search-leave-start" x-transition:leave-end="qb-search-leave-end"
+                  @click="closeChatSearch()" aria-label="Close search" title="Close search">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <div class="drawer-quickbar-btn drawer-quickbar-filter" :class="{ 'is-active': filterMenuOpen || filtersActive }"
+               role="button" aria-label="Filter" title="Filter"
+               @click="toggleFilterMenu()" @click.outside="closeFilterMenu()">
+            <i class="fa-solid fa-sliders"></i>
+            <span class="drawer-filter-badge" x-show="filterActiveCount > 0" x-text="filterActiveCount"></span>
+
+            <div class="drawer-filter-menu" x-show="filterMenuOpen" @click.stop
+                 x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end"
+                 x-transition:leave="qb-search-leave" x-transition:leave-start="qb-search-leave-start" x-transition:leave-end="qb-search-leave-end">
+              <div class="drawer-filter-group">
+                <div class="drawer-filter-group-label">Role invoked</div>
+                <div class="drawer-filter-chips">
+                  <template x-for="opt in roleFilterOptions" :key="opt.key">
+                    <button type="button" class="drawer-filter-chip" :class="{ 'is-selected': filterRole === opt.key }"
+                            @click="setFilterRole(opt.key)" x-text="opt.label"></button>
+                  </template>
+                </div>
+              </div>
+              <div class="drawer-filter-group">
+                <div class="drawer-filter-group-label">Actions performed</div>
+                <div class="drawer-filter-actions">
+                  <template x-for="opt in actionFilterOptions" :key="opt.key">
+                    <label class="drawer-filter-checkbox">
+                      <input type="checkbox" :checked="filterActions.includes(opt.key)" @change="toggleFilterAction(opt.key)">
+                      <span x-text="opt.label"></span>
+                    </label>
+                  </template>
+                </div>
+              </div>
+              <div class="drawer-filter-footer">
+                <button type="button" class="drawer-filter-clear" x-show="filtersActive" @click="clearFilters()">Clear filters</button>
+                <button type="button" class="drawer-filter-done" @click="closeFilterMenu()">Done</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chats tab -->
+        <div class="drawer-chat-section-wrap" x-show="sidebarTab === 'chats'"
+             x-transition:enter="tabswap-enter" x-transition:enter-start="tabswap-enter-start" x-transition:enter-end="tabswap-enter-end">
+          <div class="drawer-chat-search-results" x-show="chatSearchQuery.length > 0">
+            <template x-if="chatSearchQuery.trim().length < 3">
+              <div class="drawer-chat-search-empty">
+                <i class="fa-regular fa-keyboard"></i>
+                <h4>Keep typing…</h4>
+                <p>Search starts after 3 characters.</p>
+              </div>
+            </template>
+            <template x-if="chatSearchQuery.trim().length >= 3 && chatSearchResults.length === 0">
+              <div class="drawer-chat-search-empty">
+                <i class="fa-regular fa-circle-question"></i>
+                <h4 x-text="'No chats match “' + chatSearchQuery.trim() + '”'"></h4>
+              </div>
+            </template>
+            <template x-if="chatSearchQuery.trim().length >= 3 && chatSearchResults.length > 0">
+              <div>
+                <div class="drawer-chat-search-summary"
+                     x-text="chatSearchResults.length + ' result' + (chatSearchResults.length === 1 ? '' : 's')"></div>
+                <ul class="drawer-chat-list">
+                  <template x-for="r in chatSearchResults" :key="r.id">
+                    <li class="drawer-chat-search-result" @click="selectSearchResult(r.id)">
+                      <div class="drawer-chat-search-result-title" x-html="r.titleHtml"></div>
+                      <div class="drawer-chat-search-result-snippet" x-show="r.snippetHtml" x-html="r.snippetHtml"></div>
+                    </li>
+                  </template>
+                </ul>
+              </div>
+            </template>
+          </div>
+
+          <div class="drawer-chat-section" x-show="chatSearchQuery.length === 0 && hasVisiblePinnedChats">
+            <div class="drawer-chat-section-head">
+              <span>Pinned chats</span>
+              <i class="fa-solid fa-chevron-down"></i>
+            </div>
+            <ul class="drawer-chat-list">
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('pin-1')" @click="selectedChatId = 'pin-1'" :class="{ 'is-selected': selectedChatId === 'pin-1' }">
+                <span class="drawer-chat-status"><i class="fa-solid fa-circle-check"></i></span>
+                <span class="drawer-chat-name">Riverside listing follow-up</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('pin-2')" @click="selectedChatId = 'pin-2'" :class="{ 'is-selected': selectedChatId === 'pin-2' }">
+                <span class="drawer-chat-status"><i class="fa-solid fa-spinner"></i></span>
+                <span class="drawer-chat-name">Q3 buyer nurture sequence</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('pin-3')" @click="selectedChatId = 'pin-3'" :class="{ 'is-selected': selectedChatId === 'pin-3' }">
+                <span class="drawer-chat-status"><i class="fa-regular fa-hand"></i></span>
+                <span class="drawer-chat-name">New lead — Sarah Chen</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="drawer-chat-section" x-show="chatSearchQuery.length === 0 && hasVisibleAllChats">
+            <div class="drawer-chat-section-head">
+              <span>All chats</span>
+              <i class="fa-solid fa-chevron-down"></i>
+            </div>
+            <ul class="drawer-chat-list">
+              <template x-for="id in newChatIds" :key="id">
+                <li class="drawer-chat-row" x-show="chatMatchesFilters(id)" @click="selectedChatId = id" :class="{ 'is-selected': selectedChatId === id }">
+                  <span class="drawer-chat-status">
+                    <i class="fa-solid fa-spinner" x-show="sendState === 'loading' && selectedChatId === id"></i>
+                    <i class="fa-solid fa-circle-check" x-show="!(sendState === 'loading' && selectedChatId === id)"></i>
+                  </span>
+                  <span class="drawer-chat-name" x-text="chats[id].name"></span>
+                </li>
+              </template>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-1')" @click="selectedChatId = 'all-1'" :class="{ 'is-selected': selectedChatId === 'all-1' }">
+                <span class="drawer-chat-status"><span class="drawer-chat-dot"></span></span>
+                <span class="drawer-chat-name">Open house prep — Maple Ave</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-2')" @click="selectedChatId = 'all-2'" :class="{ 'is-selected': selectedChatId === 'all-2' }">
+                <span class="drawer-chat-status"><i class="fa-solid fa-spinner"></i></span>
+                <span class="drawer-chat-name">Urban outreach initiative - 10234</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-3')" @click="selectedChatId = 'all-3'" :class="{ 'is-selected': selectedChatId === 'all-3' }">
+                <span class="drawer-chat-status"><i class="fa-solid fa-circle-check"></i></span>
+                <span class="drawer-chat-name">Listing description — 88 Birch St</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-4')" @click="selectedChatId = 'all-4'" :class="{ 'is-selected': selectedChatId === 'all-4' }">
+                <span class="drawer-chat-status"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                <span class="drawer-chat-name">MLS sync error — Hillcrest</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-5')" @click="selectedChatId = 'all-5'" :class="{ 'is-selected': selectedChatId === 'all-5' }">
+                <span class="drawer-chat-status"><span class="drawer-chat-dot"></span></span>
+                <span class="drawer-chat-name">Closing checklist — 42 Ocean Dr</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-6')" @click="selectedChatId = 'all-6'" :class="{ 'is-selected': selectedChatId === 'all-6' }">
+                <span class="drawer-chat-status"><i class="fa-solid fa-circle-check"></i></span>
+                <span class="drawer-chat-name">Seller net sheet — Grant Park</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-7')" @click="selectedChatId = 'all-7'" :class="{ 'is-selected': selectedChatId === 'all-7' }">
+                <span class="drawer-chat-status"><i class="fa-regular fa-hand"></i></span>
+                <span class="drawer-chat-name">New lead — Marcus Ferreira</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-8')" @click="selectedChatId = 'all-8'" :class="{ 'is-selected': selectedChatId === 'all-8' }">
+                <span class="drawer-chat-status"><span class="drawer-chat-dot"></span></span>
+                <span class="drawer-chat-name">Referral follow-up — Diaz family</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-9')" @click="selectedChatId = 'all-9'" :class="{ 'is-selected': selectedChatId === 'all-9' }">
+                <span class="drawer-chat-status"><i class="fa-solid fa-circle-check"></i></span>
+                <span class="drawer-chat-name">Comparative market analysis — Elm St</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-10')" @click="selectedChatId = 'all-10'" :class="{ 'is-selected': selectedChatId === 'all-10' }">
+                <span class="drawer-chat-status"><i class="fa-solid fa-spinner"></i></span>
+                <span class="drawer-chat-name">Rental market snapshot — Q3</span>
+              </li>
+              <li class="drawer-chat-row" x-show="chatMatchesFilters('all-11')" @click="selectedChatId = 'all-11'" :class="{ 'is-selected': selectedChatId === 'all-11' }">
+                <span class="drawer-chat-status"><span class="drawer-chat-dot"></span></span>
+                <span class="drawer-chat-name">Vendor outreach — home inspectors</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="drawer-chat-search-empty" x-show="chatSearchQuery.length === 0 && noFilteredChats">
+            <i class="fa-regular fa-circle-question"></i>
+            <h4>No chats match these filters</h4>
+            <p>Try a different role or clear the actions filter.</p>
+          </div>
+        </div>
+
+        <!-- Jobs tab — ported from shared/gabbi-drawer.js's .job-pipeline: same flat 5-row
+             layout (dot rail + 2 dividers grouping Upcoming | In-progress/Needs-input |
+             Completed/Failed), same class names, just dropped into this sidebar shell. -->
+        <div class="job-pipeline-inner" x-show="sidebarTab === 'jobs'"
+             x-transition:enter="tabswap-enter" x-transition:enter-start="tabswap-enter-start" x-transition:enter-end="tabswap-enter-end">
+          <div class="pipeline-group">
+            <div class="pipeline-header">
+              <span class="pipeline-eyebrow">Pipeline</span>
+              <span class="pipeline-total">69 total</span>
+            </div>
+            <div class="pipeline-rows">
+              <div class="pipeline-line"></div>
+
+              <button type="button" class="job-status-row" data-section="upcoming"
+                      :class="{ 'is-active': pipelineSection === 'upcoming' }" @click="pipelineSection = 'upcoming'">
+                <span class="row-dot"></span>
+                <span class="job-status-content">
+                  <span class="job-status-title-row"><span class="job-status-title">Upcoming</span></span>
+                  <span class="job-status-meta">3 scheduled, 1 queued</span>
+                </span>
+                <span class="job-status-right"><span class="job-status-num">12</span><i class="fa-solid fa-chevron-right"></i></span>
+              </button>
+
+              <div class="pipeline-divider"></div>
+
+              <button type="button" class="job-status-row" data-section="in-progress"
+                      :class="{ 'is-active': pipelineSection === 'in-progress' }" @click="pipelineSection = 'in-progress'">
+                <span class="row-dot"></span>
+                <span class="job-status-content">
+                  <span class="job-status-title-row"><span class="job-status-title">In-progress</span></span>
+                  <span class="job-status-meta">5 tasks running</span>
+                </span>
+                <span class="job-status-right"><span class="job-status-num">5</span><i class="fa-solid fa-chevron-right"></i></span>
+              </button>
+
+              <button type="button" class="job-status-row" data-section="needs-input"
+                      :class="{ 'is-active': pipelineSection === 'needs-input' }" @click="pipelineSection = 'needs-input'">
+                <span class="row-dot"></span>
+                <span class="job-status-content">
+                  <span class="job-status-title-row">
+                    <span class="job-status-title">Needs input</span>
+                    <span class="status-unread-dot"></span>
+                  </span>
+                  <span class="job-status-meta">oldest 18m</span>
+                </span>
+                <span class="job-status-right"><span class="job-status-num">3</span><i class="fa-solid fa-chevron-right"></i></span>
+              </button>
+
+              <div class="pipeline-divider"></div>
+
+              <button type="button" class="job-status-row" data-section="completed"
+                      :class="{ 'is-active': pipelineSection === 'completed' }" @click="pipelineSection = 'completed'">
+                <span class="row-dot"></span>
+                <span class="job-status-content">
+                  <span class="job-status-title-row">
+                    <span class="job-status-title">Completed</span>
+                    <span class="status-unread-dot"></span>
+                  </span>
+                  <span class="job-status-meta">42 today</span>
+                </span>
+                <span class="job-status-right"><span class="job-status-num">47</span><i class="fa-solid fa-chevron-right"></i></span>
+              </button>
+
+              <button type="button" class="job-status-row" data-section="failed"
+                      :class="{ 'is-active': pipelineSection === 'failed' }" @click="pipelineSection = 'failed'">
+                <span class="row-dot"></span>
+                <span class="job-status-content">
+                  <span class="job-status-title-row"><span class="job-status-title">Failed</span></span>
+                  <span class="job-status-meta">needs review</span>
+                </span>
+                <span class="job-status-right"><span class="job-status-num">2</span><i class="fa-solid fa-chevron-right"></i></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="drawer-chatpane" aria-label="Chat">
+        <header class="drawer-chat-header">
+          <div class="drawer-chat-header-left">
+            <button type="button" class="drawer-panel-toggle" aria-label="Toggle chat list panel" @click="sidebarCollapsed = !sidebarCollapsed">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M14 0H2C0.893333 0 0 0.893333 0 2V14C0 15.1067 0.893333 16 2 16H14C15.1067 16 16 15.1067 16 14V2C16 0.893333 15.1067 0 14 0ZM1.26667 14V2C1.26667 1.59333 1.59333 1.26667 2 1.26667H4.71333V14.7333H2C1.59333 14.7333 1.26667 14.4067 1.26667 14ZM14.7333 14C14.7333 14.4067 14.4067 14.7333 14 14.7333H5.98V1.26667H14C14.4067 1.26667 14.7333 1.59333 14.7333 2V14ZM9.44 7.9C9.4 7.93333 9.39333 7.97333 9.39333 8C9.39333 8.02667 9.4 8.06667 9.44 8.1L11.9667 10.34C12.2267 10.5733 12.2533 10.9733 12.02 11.2333C11.8933 11.3733 11.72 11.4467 11.5467 11.4467C11.4 11.4467 11.2467 11.3933 11.1267 11.2867L8.6 9.04667C8.3 8.78 8.12667 8.4 8.12667 8C8.12667 7.6 8.3 7.22 8.59333 6.95333L11.12 4.7C11.38 4.46667 11.78 4.48667 12.0133 4.75333C12.2467 5.01333 12.22 5.41333 11.96 5.64667L9.43333 7.9H9.44Z" fill="currentColor"/>
+              </svg>
+            </button>
+            <span x-show="sidebarTab === 'chats'" x-text="activeChat ? activeChat.name : 'Chat'"
+                  x-transition:enter="tabswap-fade-enter" x-transition:enter-start="tabswap-fade-enter-start" x-transition:enter-end="tabswap-fade-enter-end"></span>
+            <div class="drawer-jobs-heading" x-show="sidebarTab === 'jobs'"
+                 x-transition:enter="tabswap-fade-enter" x-transition:enter-start="tabswap-fade-enter-start" x-transition:enter-end="tabswap-fade-enter-end">
+              <span class="drawer-jobs-title" x-text="activePipelineSection.title + ' (' + activePipelineSection.count + ')'"></span>
+              <span class="drawer-jobs-sub" x-text="activePipelineSection.sub"></span>
+            </div>
+          </div>
+          <div class="drawer-chat-header-right" x-show="sidebarTab === 'chats' && !infoPanelDocked"
+               x-transition:enter="tabswap-fade-enter" x-transition:enter-start="tabswap-fade-enter-start" x-transition:enter-end="tabswap-fade-enter-end">
+            <div class="drawer-info-trigger" @click.outside="infoPanelOpen = false">
+              <button class="drawer-icon-circle" type="button" aria-label="Details" aria-haspopup="true"
+                      :aria-expanded="infoPanelOpen ? 'true' : 'false'" @click="toggleInfoPanel()">
+                <i class="fa-solid fa-list"></i>
+              </button>
+
+              <div class="drawer-info-popover" x-show="infoPanelOpen" @click.stop
+                   x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end"
+                   x-transition:leave="qb-search-leave" x-transition:leave-start="qb-search-leave-start" x-transition:leave-end="qb-search-leave-end">
+                <div class="drawer-info-panel-body">
+                  <section class="drawer-info-section">
+                    <header class="drawer-info-section-head">
+                      <h4>Plan</h4>
+                      <span class="drawer-info-section-meta">2 of 6 · 33%</span>
+                    </header>
+                    <div class="drawer-info-subtitle">Draft 30-day farm campaign · 98052</div>
+                    <div class="drawer-plan-progress"><span style="width:33%"></span></div>
+                    <ol class="drawer-plan-steps">
+                      <li class="drawer-plan-step is-complete">
+                        <span class="step-marker"><i class="fa-solid fa-check"></i></span>
+                        <div class="step-body">
+                          <div class="step-title">Pull 98052 sold listings (last 90 days)</div>
+                          <div class="step-meta">47 listings</div>
+                        </div>
+                      </li>
+                      <li class="drawer-plan-step is-complete">
+                        <span class="step-marker"><i class="fa-solid fa-check"></i></span>
+                        <div class="step-body">
+                          <div class="step-title">Identify sold-over-asking properties</div>
+                          <div class="step-meta">12 properties · avg +4.3%</div>
+                        </div>
+                      </li>
+                      <li class="drawer-plan-step is-active">
+                        <span class="step-marker"></span>
+                        <div class="step-body">
+                          <div class="step-title">Segment first-time buyer prospects</div>
+                          <div class="step-meta">Scanning 247 households…</div>
+                        </div>
+                      </li>
+                      <li class="drawer-plan-step">
+                        <span class="step-marker"></span>
+                        <div class="step-body"><div class="step-title">Draft week-1 outreach email</div></div>
+                      </li>
+                      <li class="drawer-plan-step">
+                        <span class="step-marker"></span>
+                        <div class="step-body"><div class="step-title">Schedule 30-day follow-up cadence</div></div>
+                      </li>
+                      <li class="drawer-plan-step">
+                        <span class="step-marker"></span>
+                        <div class="step-body"><div class="step-title">Generate campaign landing page</div></div>
+                      </li>
+                    </ol>
+                  </section>
+
+                  <!-- Context section hidden for now
+                  <section class="drawer-info-section">
+                    <header class="drawer-info-section-head">
+                      <h4>Context</h4>
+                      <span class="drawer-info-section-count">3</span>
+                    </header>
+                    <div class="drawer-context-item">
+                      <span class="context-icon"><i class="fa-solid fa-house-chimney"></i></span>
+                      <div class="context-body">
+                        <div class="context-title">98052 farm area</div>
+                        <div class="context-meta">247 households · Redmond, WA</div>
+                      </div>
+                    </div>
+                    <div class="drawer-context-item">
+                      <span class="context-icon"><i class="fa-solid fa-chart-line"></i></span>
+                      <div class="context-body">
+                        <div class="context-title">Sold-over-asking, last 90 days</div>
+                        <div class="context-meta">12 properties · avg +4.3%</div>
+                      </div>
+                    </div>
+                    <div class="drawer-context-item">
+                      <span class="context-icon"><i class="fa-solid fa-users"></i></span>
+                      <div class="context-body">
+                        <div class="context-title">First-time buyers list</div>
+                        <div class="context-meta">38 leads · refreshed 2h ago</div>
+                      </div>
+                    </div>
+                  </section>
+                  -->
+
+                  <section class="drawer-info-section">
+                    <header class="drawer-info-section-head">
+                      <h4>Roles utilized</h4>
+                    </header>
+                    <div class="drawer-info-roles">
+                      <span class="drawer-role-chip"><i class="fa-solid fa-user-tag"></i> ISA</span>
+                      <span class="drawer-role-chip"><i class="fa-solid fa-bullhorn"></i> Marketing</span>
+                    </div>
+                  </section>
+
+                  <section class="drawer-info-section">
+                    <header class="drawer-info-section-head">
+                      <h4>Related</h4>
+                    </header>
+                    <button type="button" class="drawer-info-link"
+                            @click="activeAgent = 'isa'; selectedContactId = 'contact-12'; infoPanelOpen = false">
+                      <span class="drawer-info-link-icon"><i class="fa-solid fa-user-tag"></i></span>
+                      <span class="drawer-info-link-body">
+                        <span class="drawer-info-link-title">Jordan Ellis</span>
+                        <span class="drawer-info-link-meta">ISA · First-time buyer prospect</span>
+                      </span>
+                      <i class="fa-solid fa-arrow-right drawer-info-link-arrow"></i>
+                    </button>
+                    <button type="button" class="drawer-info-link"
+                            @click="activeAgent = 'marketing'; selectedRoutineId = 'routine-7'; infoPanelOpen = false">
+                      <span class="drawer-info-link-icon"><i class="fa-solid fa-bullhorn"></i></span>
+                      <span class="drawer-info-link-body">
+                        <span class="drawer-info-link-title">98052 Farm Campaign</span>
+                        <span class="drawer-info-link-meta">Marketing · Draft in progress</span>
+                      </span>
+                      <i class="fa-solid fa-arrow-right drawer-info-link-arrow"></i>
+                    </button>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="drawer-chatpane-chats" x-show="sidebarTab === 'chats'"
+             x-transition:enter="tabswap-enter" x-transition:enter-start="tabswap-enter-start" x-transition:enter-end="tabswap-enter-end">
+          <div class="drawer-new-chat-welcome" x-show="!activeChat">
+            <div class="drawer-welcome-greeting">
+              <h2>Hi, I'm your AI Coordinator.</h2>
+              <p>How can I help with your real estate work today?</p>
+            </div>
+            <div class="drawer-suggestions">
+              <button type="button" class="drawer-suggestion-chip" @click="useSuggestion('Draft a 30-day farm campaign for 98052')">
+                <i class="fa-regular fa-paper-plane"></i>
+                <span>Draft a 30-day farm campaign for 98052</span>
+              </button>
+              <button type="button" class="drawer-suggestion-chip" @click="useSuggestion('Find first-time buyer leads to reach out to today')">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>Find first-time buyer leads to reach out to today</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="drawer-thread" x-ref="thread" x-show="activeChat">
+            <template x-for="(msg, idx) in (activeChat ? activeChat.messages : [])" :key="idx">
+              <div class="drawer-msg-item">
+                <template x-if="msg.type === 'user' || msg.type === 'ai'">
+                  <div :class="{ 'drawer-msg drawer-msg--user': msg.type === 'user', 'drawer-msg drawer-msg--ai': msg.type === 'ai' }" x-text="msg.text"></div>
+                </template>
+
+                <template x-if="msg.type === 'toolcall'">
+                  <div class="drawer-toolcall">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span x-text="msg.label"></span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                  </div>
+                </template>
+
+                <template x-if="msg.type === 'inprogress'">
+                  <div class="drawer-inprogress">
+                    <i class="fa-solid fa-sparkles"></i>
+                    <span x-text="msg.label"></span>
+                    <span class="drawer-inprogress-time" x-text="msg.time || 'Just now'"></span>
+                  </div>
+                </template>
+
+                <!-- Loading bubble: contextual verb-mapped status + prototype-only Simulate response button -->
+                <template x-if="msg.type === 'loading'">
+                  <div class="drawer-loading">
+                    <svg class="ai-loader" viewBox="0 1 6 6" aria-label="Thinking"><g class="ai-loader-spin"><path class="ai-loader-shape"></path></g></svg>
+                    <span class="loading-text" x-text="msg.label"></span>
+                    <button type="button" class="simulate-btn" @click="showDemoPicker(idx)">Simulate response <i class="fa-solid fa-arrow-right"></i></button>
+                  </div>
+                </template>
+
+                <!-- Demo picker: choose which fake response flow to preview -->
+                <template x-if="msg.type === 'demo-picker'">
+                  <div class="drawer-agent-bubble">
+                    <p class="agent-bubble-text">Pick a demo response to preview.</p>
+                    <div class="demo-links">
+                      <template x-for="opt in demoOptions" :key="opt.id">
+                        <button type="button" class="demo-link" @click="runDemo(idx, opt.id)">
+                          <i class="fa-solid" :class="opt.icon"></i>
+                          <span x-text="opt.label"></span>
+                        </button>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+
+                <!-- Tool-call chain: expanded while running, collapses to a one-line summary when done -->
+                <template x-if="msg.type === 'toolgroup'">
+                  <div class="tool-call-group" :class="{ collapsed: msg.collapsed, expanded: !msg.collapsed }">
+                    <button type="button" class="tool-group-head" @click="toggleToolGroup(idx)">
+                      <span class="group-icon"><i class="fa-solid fa-bolt"></i></span>
+                      <span x-text="msg.summary || 'Working…'"></span>
+                      <i class="fa-solid fa-chevron-down toggle-chev"></i>
+                    </button>
+                    <div class="tool-group-body" x-show="!msg.collapsed">
+                      <template x-for="(row, rowIdx) in msg.rows" :key="rowIdx">
+                        <div>
+                          <template x-if="row.kind === 'tool'">
+                            <div class="tool-item" :class="{ open: row.open }">
+                              <div class="tool-row">
+                                <span class="tool-spinner" x-show="row.status === 'running'"></span>
+                                <span class="tool-favicon" x-show="row.status === 'done'"></span>
+                                <span class="tool-name" x-text="row.name"></span>
+                                <span class="tool-badge result" x-show="row.status === 'done'" @click="toggleToolDetail(idx, rowIdx)">Result</span>
+                              </div>
+                              <div class="tool-detail" x-show="row.status === 'done' && row.open">
+                                <div class="td-block">
+                                  <span class="td-label">Parameters</span>
+                                  <pre class="td-json" x-text="prettyJSON(row.detail.params)"></pre>
+                                </div>
+                                <div class="td-block">
+                                  <span class="td-label">Result</span>
+                                  <pre class="td-json" x-text="prettyJSON(row.detail.result)"></pre>
+                                </div>
+                              </div>
+                            </div>
+                          </template>
+                          <template x-if="row.kind === 'approval'">
+                            <div class="tool-approval-line" :class="row.granted ? 'granted' : 'denied'">
+                              <span class="tap-icon"><i class="fa-solid" :class="row.icon"></i></span>
+                              <span class="tap-text">User <span x-text="row.granted ? 'granted' : 'denied'"></span> access <strong x-text="row.toolName"></strong></span>
+                              <span class="tap-pill" x-text="row.pillText"></span>
+                            </div>
+                          </template>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+
+                <!-- Permission prompt — pauses the tool chain until the user grants/denies -->
+                <template x-if="msg.type === 'permission'">
+                  <div class="permission-card">
+                    <header class="permission-head">
+                      <i class="perm-icon fa-solid fa-shield-halved"></i>
+                      <span class="permission-label">Permission needed</span>
+                      <span class="permission-time">· just now</span>
+                    </header>
+                    <div class="permission-body">
+                      <h4 class="permission-title" x-text="msg.title"></h4>
+                      <p class="permission-detail" x-text="msg.detail"></p>
+                    </div>
+                    <div class="permission-actions">
+                      <button type="button" class="perm-btn primary" @click="msg._resolve('always')">Always Allow for Job</button>
+                      <button type="button" class="perm-btn secondary" @click="msg._resolve('once')">Allow Once</button>
+                      <button type="button" class="perm-btn tertiary" @click="msg._resolve('deny')">Deny</button>
+                    </div>
+                  </div>
+                </template>
+
+                <!-- Follow-up answers artifact — Q/A pairs left behind once the follow-up composer closes -->
+                <template x-if="msg.type === 'followup-summary'">
+                  <div>
+                    <div class="followup-artifact-head"><i class="fa-solid fa-bolt"></i><span>Asked follow up questions:</span></div>
+                    <div class="followup-artifact-card">
+                      <template x-for="(qa, qaIdx) in msg.answers" :key="qaIdx">
+                        <div>
+                          <div class="qa-divider" x-show="qaIdx > 0"></div>
+                          <div class="followup-artifact-qa">
+                            <div class="qa-question" x-text="qa.q"></div>
+                            <div class="qa-answer" x-text="qa.answer"></div>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+
+                <!-- Approval-v2 receipt — logged once the composer-takeover send resolves (sent or held) -->
+                <template x-if="msg.type === 'celebration'">
+                  <div class="celebration-banner" :class="{ 'is-held': msg.held }">
+                    <div class="celebration-banner-head">
+                      <i class="fa-solid celebration-banner-icon" :class="msg.held ? 'fa-circle-minus' : 'fa-check'"></i>
+                      <span class="celebration-banner-eyebrow" x-text="msg.held ? 'Not sent' : 'Sent'"></span>
+                      <span class="celebration-banner-time">· just now</span>
+                    </div>
+                    <p class="celebration-banner-body" x-text="msg.text"></p>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+
+          <div class="drawer-composer" x-show="!followup.active && !approvalV2.active" :class="{ 'is-generating': sendState === 'loading' }">
+            <div class="drawer-composer-body">
+              <div class="drawer-composer-text">
+                <textarea class="drawer-composer-textarea" rows="1" placeholder="Ask AI Coordinator anything…"
+                          x-ref="composerTextarea"
+                          x-model="composerText"
+                          @input="autoGrow($refs.composerTextarea)"
+                          @keydown.enter="handleComposerEnter($event)"></textarea>
+              </div>
+              <div class="drawer-composer-bar">
+                <button class="drawer-composer-iconbtn" type="button" aria-label="Add attachment"><i class="fa-solid fa-plus"></i></button>
+                <button class="drawer-composer-iconbtn drawer-composer-send" type="button"
+                        :aria-label="sendState === 'loading' ? 'Stop generating' : 'Send'"
+                        :class="{ 'is-ready': composerText.trim().length > 0, 'is-generating': sendState === 'loading' }"
+                        :disabled="sendState !== 'loading' && composerText.trim().length === 0"
+                        @click="sendState === 'loading' ? null : sendMessage()">
+                  <i class="fa-solid fa-stop" aria-hidden="true" x-show="sendState === 'loading'"></i>
+                  <i class="fa-solid fa-check" aria-hidden="true" x-show="sendState === 'success'"></i>
+                  <i class="fa-solid fa-arrow-right" aria-hidden="true" x-show="sendState === 'idle'"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Follow-up composer takeover: a few clarifying questions, one at a time -->
+          <div class="drawer-composer-followup" x-show="followup.active" x-cloak :class="{ collapsed: followup.collapsed }">
+            <div class="followup-content">
+              <div class="followup-head" role="button" tabindex="0" :aria-label="followup.collapsed ? 'Expand' : 'Collapse'" @click="followup.collapsed = !followup.collapsed">
+                <p class="followup-question" x-text="(followup.index + 1) + '. ' + (followup.questions[followup.index] ? followup.questions[followup.index].text : '')"></p>
+                <span class="followup-collapse-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+              </div>
+              <div class="followup-options job-card-options" x-show="!followup.collapsed">
+                <template x-for="(opt, optIdx) in (followup.questions[followup.index] ? followup.questions[followup.index].options : [])" :key="optIdx">
+                  <button type="button" class="option-pill" :class="{ 'is-selected': followup.selectedIdx === optIdx }" @click="followupSelectPill(optIdx)">
+                    <span x-text="opt.text"></span>
+                    <span class="option-tag" x-show="opt.recommended">Recommended</span>
+                    <span class="option-check"><i class="fa-solid fa-check"></i></span>
+                  </button>
+                </template>
+                <div class="option-write-in-wrap">
+                  <input type="text" class="option-write-in" placeholder="Type your own option or give input..."
+                         :class="{ 'is-active': followup.selectedIdx === null && followup.writeInText.trim().length > 0 }"
+                         x-model="followup.writeInText"
+                         @focus="followup.selectedIdx = null"
+                         @input="followupWriteInChanged()"
+                         @keydown.enter="followup.writeInText.trim() && followupSubmit(activeChat)">
+                  <span class="option-check"><i class="fa-solid fa-check"></i></span>
+                </div>
+              </div>
+            </div>
+            <div class="followup-bar" x-show="!followup.collapsed">
+              <button type="button" class="icon-btn" aria-label="Add attachment"><i class="fa-solid fa-plus"></i></button>
+              <div class="followup-pagination">
+                <button type="button" class="followup-nav-btn followup-prev" aria-label="Previous question" :disabled="followup.index === 0" @click="followupGoTo(followup.index - 1)"><i class="fa-solid fa-chevron-left"></i></button>
+                <span class="followup-pagination-dots">
+                  <template x-for="(q, qIdx) in followup.questions" :key="qIdx">
+                    <button type="button" class="dot" :class="{ 'is-current': qIdx === followup.index, 'is-done': qIdx !== followup.index && followup.answers[qIdx] }" @click="followupGoTo(qIdx)">
+                      <i class="fa-solid fa-check" x-show="qIdx !== followup.index && followup.answers[qIdx]"></i>
+                    </button>
+                  </template>
+                </span>
+                <button type="button" class="followup-nav-btn followup-next" aria-label="Next question" :disabled="followup.index >= followup.questions.length - 1" @click="followupGoTo(followup.index + 1)"><i class="fa-solid fa-chevron-right"></i></button>
+              </div>
+              <div class="followup-right">
+                <button type="button" class="followup-skip" @click="followupSkip(activeChat)">Skip question</button>
+                <button type="button" class="followup-send" :disabled="!followupHasAnswer" @click="followupSubmit(activeChat)"><i class="fa-solid fa-arrow-right"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Approval-v2 composer takeover: high-stakes send confirmation -->
+          <div class="drawer-composer-approval-v2" x-show="approvalV2.active" x-cloak :class="{ 'is-loading': approvalV2.state === 'loading', 'is-exiting': approvalV2.state === 'exiting' }">
+            <div class="approval-v2-progress" aria-hidden="true"></div>
+            <template x-if="approvalV2.state === 'idle' || approvalV2.state === 'loading'">
+              <div class="approval-v2-body">
+                <div class="approval-v2-header">
+                  <p class="approval-v2-title">Send this thing</p>
+                  <p class="approval-v2-sub">Emails 14,000 contacts in 98052 starting tomorrow at 9:00 am. Counts against your monthly Mailchimp quota.</p>
+                </div>
+                <div class="approval-v2-preview">
+                  <div class="approval-v2-preview-subject">
+                    <span class="label">Subject</span>
+                    <span class="value">Following up on Maple Dr</span>
+                  </div>
+                  <div class="approval-v2-preview-divider" aria-hidden="true"></div>
+                  <div class="approval-v2-preview-body">Hi John,
+
+Thanks for stopping by the open house. I wanted to follow up on a few homes that match what you were looking for yesterday. Is this okay?
+
+Thanks,
+
+Daniel</div>
+                </div>
+                <div class="approval-v2-tiles">
+                  <button type="button" class="approval-v2-tile cancel" @click="approvalV2Cancel()">
+                    <i class="fa-solid fa-hand approval-v2-tile-icon" aria-hidden="true"></i>
+                    <span class="approval-v2-tile-label">Don't send</span>
+                  </button>
+                  <button type="button" class="approval-v2-tile send" @click="approvalV2Send()">
+                    <i class="fa-solid fa-paper-plane approval-v2-tile-icon" aria-hidden="true"></i>
+                    <span class="approval-v2-tile-label">Send to 14,000 contacts</span>
+                  </button>
+                </div>
+              </div>
+            </template>
+            <template x-if="approvalV2.state === 'success' || approvalV2.state === 'exiting'">
+              <div class="approval-v2-success">
+                <div class="approval-v2-success-icon" aria-hidden="true"><i class="fa-solid fa-check"></i></div>
+                <p class="approval-v2-success-text">Sent</p>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Jobs tab content — job cards ported from shared/gabbi-drawer.js's .job-card
+             sections, filtered to the active pipeline section. The Needs Input section's
+             3 cards are built to match the Figma "activity-panel" reference exactly
+             (Decision / Permission / Approval needed). -->
+        <div class="job-list" x-show="sidebarTab === 'jobs'"
+             x-transition:enter="tabswap-enter" x-transition:enter-start="tabswap-enter-start" x-transition:enter-end="tabswap-enter-end">
+
+          <div class="job-section" x-show="pipelineSection === 'upcoming'">
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-upcoming-1')">
+                <span class="job-card-tag scheduled"><i class="fa-regular fa-clock"></i> Queued</span>
+                <span class="job-card-headline">Schedule open house follow-ups</span>
+                <span class="job-card-meta"><span>Sarah · Coordinator</span></span>
+              </div>
+              <div class="job-card-body">
+                <p class="muted-italic">2 attachments, 3 artifacts referenced</p>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn outline-ai" @click="openJobChat('job-upcoming-1')">View Chat</button>
+                <button type="button" class="job-btn subtle">Cancel</button>
+              </div>
+            </article>
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-upcoming-2')">
+                <span class="job-card-tag scheduled"><i class="fa-regular fa-clock"></i> Scheduled</span>
+                <span class="job-card-headline">Weekly first-time buyer digest</span>
+                <span class="job-card-meta"><span>Marcus · Marketing</span></span>
+              </div>
+              <div class="job-card-body">
+                <div class="job-card-fields">
+                  <span class="field-label">When</span> <span class="field-value">Every Monday, 8:00 AM</span>
+                  <span class="field-divider"></span>
+                  <span class="field-label">Who</span> <span class="field-value brand">214 first-time buyer leads</span>
+                </div>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn outline-ai">Run Now</button>
+                <button type="button" class="job-btn subtle">Skip This Run</button>
+              </div>
+            </article>
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-upcoming-3')">
+                <span class="job-card-tag scheduled"><i class="fa-regular fa-clock"></i> Scheduled</span>
+                <span class="job-card-headline">98052 farm — sold-over-asking update</span>
+                <span class="job-card-meta"><span>Marcus · Marketing</span></span>
+              </div>
+              <div class="job-card-body">
+                <div class="job-card-fields">
+                  <span class="field-label">When</span> <span class="field-value">Friday, 9:00 AM</span>
+                  <span class="field-divider"></span>
+                  <span class="field-label">Who</span> <span class="field-value brand">98052 farm list</span>
+                </div>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn outline-ai">Run Now</button>
+                <button type="button" class="job-btn subtle">Skip This Run</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="job-section" x-show="pipelineSection === 'in-progress'">
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-inprogress-1')">
+                <span class="job-card-tag in-progress"><i class="fa-solid fa-circle-notch"></i> In Progress</span>
+                <span class="job-card-headline">Nurture — Amara Okafor</span>
+                <span class="job-card-meta"><span>ISA · Lead nurture routine</span></span>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn outline-ai" @click="openJobChat('job-inprogress-1')">View Chat</button>
+                <button type="button" class="job-btn subtle">Pause</button>
+              </div>
+            </article>
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-inprogress-2')">
+                <span class="job-card-tag in-progress"><i class="fa-solid fa-circle-notch"></i> In Progress</span>
+                <span class="job-card-headline">Drafting Q1 farm campaign for 98052</span>
+                <span class="job-card-meta"><span>Marketing · Step 2 of 4</span></span>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn outline-ai" @click="openJobChat('job-inprogress-2')">View Chat</button>
+                <button type="button" class="job-btn subtle">Pause</button>
+              </div>
+            </article>
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-inprogress-3')">
+                <span class="job-card-tag in-progress"><i class="fa-solid fa-circle-notch"></i> In Progress</span>
+                <span class="job-card-headline">Qualifying 8 new Zillow leads</span>
+                <span class="job-card-meta"><span>ISA · 5 of 8 complete</span></span>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn outline-ai" @click="openJobChat('job-inprogress-3')">View Chat</button>
+                <button type="button" class="job-btn subtle">Pause</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="job-section" x-show="pipelineSection === 'needs-input'">
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-needsinput-1')">
+                <span class="job-card-tag needs-input"><i class="fa-solid fa-circle-question"></i> Decision Needed</span>
+                <span class="job-card-headline">Which subject line should I use?</span>
+                <span class="job-card-meta"><span>18m ago</span><span class="unread-dot"></span></span>
+              </div>
+              <div class="job-card-body">
+                <p>I've drafted three subject lines for the buyer nurture email — want to pick one, or write your own?</p>
+                <div class="job-card-options">
+                  <button type="button" class="option-pill">
+                    <span>"Homes in your price range just dropped"</span>
+                    <span class="option-tag">Recommended</span>
+                  </button>
+                  <button type="button" class="option-pill"><span>"Still looking? Here's what's new this week"</span></button>
+                  <button type="button" class="option-pill"><span>"3 new listings match your search"</span></button>
+                  <div class="option-write-in-wrap">
+                    <input type="text" class="option-write-in" placeholder="Write your own…">
+                  </div>
+                </div>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn filled-ai">Send Answer</button>
+                <button type="button" class="job-btn subtle">Skip</button>
+              </div>
+            </article>
+
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-needsinput-2')">
+                <span class="job-card-tag needs-input"><i class="fa-solid fa-lock"></i> Permission Needed</span>
+                <span class="job-card-headline">Access Requested</span>
+                <span class="job-card-meta"><span>1h ago</span><span class="unread-dot"></span></span>
+              </div>
+              <div class="job-card-body">
+                <p>I'd like ongoing access to Marcus Lee's record so I can keep his nurture sequence up to date automatically.</p>
+                <div class="job-card-lead">
+                  <span class="job-card-lead-avatar">ML</span>
+                  <span>
+                    <span class="job-card-lead-name">Marcus Lee</span><br>
+                    <span class="job-card-lead-meta">14 interactions · Status: Hot</span>
+                  </span>
+                </div>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn filled-ai">Always Allow for This Lead</button>
+                <button type="button" class="job-btn outline-ai">Allow Once</button>
+                <button type="button" class="job-btn subtle">Deny</button>
+              </div>
+            </article>
+
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-needsinput-3')">
+                <span class="job-card-tag needs-input"><i class="fa-solid fa-check-double"></i> Approval Needed</span>
+                <span class="job-card-headline">Send follow-up email?</span>
+                <span class="job-card-meta"><span>2h ago</span><span class="unread-dot"></span></span>
+              </div>
+              <div class="job-card-body">
+                <div class="job-card-message">
+                  <div class="job-card-message-row"><span class="field-label">To</span><span class="field-value">Riley Park</span></div>
+                  <div class="job-card-message-row"><span class="field-label">Subject</span><span class="field-value">Following up on your Maple Ave visit</span></div>
+                  <p class="job-card-message-body">Hi Riley, just wanted to follow up after your walkthrough on Saturday — happy to answer any questions or set up a second showing.</p>
+                </div>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn filled-ai">Allow Once</button>
+                <button type="button" class="job-btn outline-ai">Always Allow</button>
+                <button type="button" class="job-btn subtle">Deny</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="job-section" x-show="pipelineSection === 'completed'">
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-completed-1')">
+                <span class="job-card-tag completed"><i class="fa-solid fa-check"></i> Completed</span>
+                <span class="job-card-headline">Welcome drip sent to 14 new Zillow leads</span>
+                <span class="job-card-meta"><span>Marketing</span></span>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn outline-ai">View Results</button>
+              </div>
+            </article>
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-completed-2')">
+                <span class="job-card-tag completed"><i class="fa-solid fa-check"></i> Completed</span>
+                <span class="job-card-headline">Listing agreement filed — 1234 Main St</span>
+                <span class="job-card-meta"><span>Ops</span></span>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn outline-ai">View Changes</button>
+              </div>
+            </article>
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-completed-3')">
+                <span class="job-card-tag completed"><i class="fa-solid fa-check"></i> Completed</span>
+                <span class="job-card-headline">Daily morning briefing</span>
+                <span class="job-card-meta"><span>Sarah · Coordinator</span></span>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn outline-ai">View Briefing</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="job-section" x-show="pipelineSection === 'failed'">
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-failed-1')">
+                <span class="job-card-tag failed"><i class="fa-solid fa-triangle-exclamation"></i> Failed</span>
+                <span class="job-card-headline">Nurture — Grant Ellis</span>
+                <span class="job-card-meta"><span>ISA · SMS provider rejected number</span></span>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn filled-ai">Retry</button>
+                <button type="button" class="job-btn outline-ai" @click="openJobChat('job-failed-1')">View Chat</button>
+                <button type="button" class="job-btn subtle">Dismiss</button>
+              </div>
+            </article>
+            <article class="job-card">
+              <div class="job-card-head" @click="openJobChat('job-failed-2')">
+                <span class="job-card-tag failed"><i class="fa-solid fa-triangle-exclamation"></i> Failed</span>
+                <span class="job-card-headline">DocuSign send to Park family — bounced</span>
+                <span class="job-card-meta"><span>Ops</span></span>
+              </div>
+              <div class="job-card-actions">
+                <button type="button" class="job-btn filled-ai">Retry</button>
+                <button type="button" class="job-btn outline-ai" @click="openJobChat('job-failed-2')">View Chat</button>
+                <button type="button" class="job-btn subtle">Dismiss</button>
+              </div>
+            </article>
+          </div>
+
+        </div>
+      </section>
+
+      <aside class="drawer-info-panel is-docked" x-show="infoPanelDocked" aria-label="Details">
+        <header class="drawer-info-panel-head">
+          <span class="drawer-info-panel-title">Details</span>
+          <button class="drawer-info-collapse" type="button" aria-label="Collapse panel" @click="infoPanelCollapsed = true">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </header>
+        <div class="drawer-info-panel-body">
+          <section class="drawer-info-section">
+            <header class="drawer-info-section-head">
+              <h4>Plan</h4>
+              <span class="drawer-info-section-meta">2 of 6 · 33%</span>
+            </header>
+            <div class="drawer-info-subtitle">Draft 30-day farm campaign · 98052</div>
+            <div class="drawer-plan-progress"><span style="width:33%"></span></div>
+            <ol class="drawer-plan-steps">
+              <li class="drawer-plan-step is-complete">
+                <span class="step-marker"><i class="fa-solid fa-check"></i></span>
+                <div class="step-body">
+                  <div class="step-title">Pull 98052 sold listings (last 90 days)</div>
+                  <div class="step-meta">47 listings</div>
+                </div>
+              </li>
+              <li class="drawer-plan-step is-complete">
+                <span class="step-marker"><i class="fa-solid fa-check"></i></span>
+                <div class="step-body">
+                  <div class="step-title">Identify sold-over-asking properties</div>
+                  <div class="step-meta">12 properties · avg +4.3%</div>
+                </div>
+              </li>
+              <li class="drawer-plan-step is-active">
+                <span class="step-marker"></span>
+                <div class="step-body">
+                  <div class="step-title">Segment first-time buyer prospects</div>
+                  <div class="step-meta">Scanning 247 households…</div>
+                </div>
+              </li>
+              <li class="drawer-plan-step">
+                <span class="step-marker"></span>
+                <div class="step-body"><div class="step-title">Draft week-1 outreach email</div></div>
+              </li>
+              <li class="drawer-plan-step">
+                <span class="step-marker"></span>
+                <div class="step-body"><div class="step-title">Schedule 30-day follow-up cadence</div></div>
+              </li>
+              <li class="drawer-plan-step">
+                <span class="step-marker"></span>
+                <div class="step-body"><div class="step-title">Generate campaign landing page</div></div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- Context section hidden for now
+          <section class="drawer-info-section">
+            <header class="drawer-info-section-head">
+              <h4>Context</h4>
+              <span class="drawer-info-section-count">3</span>
+            </header>
+            <div class="drawer-context-item">
+              <span class="context-icon"><i class="fa-solid fa-house-chimney"></i></span>
+              <div class="context-body">
+                <div class="context-title">98052 farm area</div>
+                <div class="context-meta">247 households · Redmond, WA</div>
+              </div>
+            </div>
+            <div class="drawer-context-item">
+              <span class="context-icon"><i class="fa-solid fa-chart-line"></i></span>
+              <div class="context-body">
+                <div class="context-title">Sold-over-asking, last 90 days</div>
+                <div class="context-meta">12 properties · avg +4.3%</div>
+              </div>
+            </div>
+            <div class="drawer-context-item">
+              <span class="context-icon"><i class="fa-solid fa-users"></i></span>
+              <div class="context-body">
+                <div class="context-title">First-time buyers list</div>
+                <div class="context-meta">38 leads · refreshed 2h ago</div>
+              </div>
+            </div>
+          </section>
+          -->
+
+          <section class="drawer-info-section">
+            <header class="drawer-info-section-head">
+              <h4>Roles utilized</h4>
+            </header>
+            <div class="drawer-info-roles">
+              <span class="drawer-role-chip"><i class="fa-solid fa-user-tag"></i> ISA</span>
+              <span class="drawer-role-chip"><i class="fa-solid fa-bullhorn"></i> Marketing</span>
+            </div>
+          </section>
+
+          <section class="drawer-info-section">
+            <header class="drawer-info-section-head">
+              <h4>Related</h4>
+            </header>
+            <button type="button" class="drawer-info-link"
+                    @click="activeAgent = 'isa'; selectedContactId = 'contact-12'">
+              <span class="drawer-info-link-icon"><i class="fa-solid fa-user-tag"></i></span>
+              <span class="drawer-info-link-body">
+                <span class="drawer-info-link-title">Jordan Ellis</span>
+                <span class="drawer-info-link-meta">ISA · First-time buyer prospect</span>
+              </span>
+              <i class="fa-solid fa-arrow-right drawer-info-link-arrow"></i>
+            </button>
+            <button type="button" class="drawer-info-link"
+                    @click="activeAgent = 'marketing'; selectedRoutineId = 'routine-7'">
+              <span class="drawer-info-link-icon"><i class="fa-solid fa-bullhorn"></i></span>
+              <span class="drawer-info-link-body">
+                <span class="drawer-info-link-title">98052 Farm Campaign</span>
+                <span class="drawer-info-link-meta">Marketing · Draft in progress</span>
+              </span>
+              <i class="fa-solid fa-arrow-right drawer-info-link-arrow"></i>
+            </button>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Body: ISA (contact list + lead chat) -->
+    <div class="drawer-body" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }" x-show="activeAgent === 'isa'">
+      <aside class="drawer-sidebar" :class="{ 'is-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed" aria-label="Contacts">
+        <button class="drawer-isa-leadsbtn" type="button"><i class="fa-solid fa-arrow-up-right-from-square"></i> View in Leads Index</button>
+
+        <div class="drawer-isa-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <span>Search contacts</span>
+        </div>
+
+        <ul class="drawer-contact-list">
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-1'" :class="{ 'is-selected': selectedContactId === 'contact-1' }">
+            <span class="drawer-contact-avatar">JD</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Jane Doe</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 12 <i class="fa-solid fa-envelope"></i> 5</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-2'" :class="{ 'is-selected': selectedContactId === 'contact-2' }">
+            <span class="drawer-contact-avatar">MC</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Marcus Chen</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 8 <i class="fa-solid fa-envelope"></i> 2</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-3'" :class="{ 'is-selected': selectedContactId === 'contact-3' }">
+            <span class="drawer-contact-avatar">SW</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Sarah Whitfield</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 21 <i class="fa-solid fa-envelope"></i> 9</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-4'" :class="{ 'is-selected': selectedContactId === 'contact-4' }">
+            <span class="drawer-contact-avatar">DK</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">David Kim</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 3 <i class="fa-solid fa-envelope"></i> 1</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-5'" :class="{ 'is-selected': selectedContactId === 'contact-5' }">
+            <span class="drawer-contact-avatar">PP</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Priya Patel</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 15 <i class="fa-solid fa-envelope"></i> 6</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-6'" :class="{ 'is-selected': selectedContactId === 'contact-6' }">
+            <span class="drawer-contact-avatar">TB</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Tyler Brooks</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 6 <i class="fa-solid fa-envelope"></i> 3</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-7'" :class="{ 'is-selected': selectedContactId === 'contact-7' }">
+            <span class="drawer-contact-avatar">AO</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Amara Okafor</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 18 <i class="fa-solid fa-envelope"></i> 4</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-8'" :class="{ 'is-selected': selectedContactId === 'contact-8' }">
+            <span class="drawer-contact-avatar">LS</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Liam Sanders</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 2 <i class="fa-solid fa-envelope"></i> 0</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-9'" :class="{ 'is-selected': selectedContactId === 'contact-9' }">
+            <span class="drawer-contact-avatar">NR</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Natalie Reyes</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 27 <i class="fa-solid fa-envelope"></i> 11</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-10'" :class="{ 'is-selected': selectedContactId === 'contact-10' }">
+            <span class="drawer-contact-avatar">OH</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Omar Haddad</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 9 <i class="fa-solid fa-envelope"></i> 5</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-11'" :class="{ 'is-selected': selectedContactId === 'contact-11' }">
+            <span class="drawer-contact-avatar">GL</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Grace Lindqvist</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 5 <i class="fa-solid fa-envelope"></i> 2</span>
+            </span>
+          </li>
+          <li class="drawer-contact-row" @click="selectedContactId = 'contact-12'" :class="{ 'is-selected': selectedContactId === 'contact-12' }">
+            <span class="drawer-contact-avatar">JE</span>
+            <span class="drawer-contact-body">
+              <span class="drawer-contact-name">Jordan Ellis</span>
+              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 4 <i class="fa-solid fa-envelope"></i> 2</span>
+            </span>
+          </li>
+        </ul>
+      </aside>
+
+      <section class="drawer-chatpane" aria-label="Lead chat">
+        <header class="drawer-isa-chat-header">
+          <div class="drawer-chat-header-left">
+            <button type="button" class="drawer-panel-toggle" aria-label="Toggle contact list panel" @click="sidebarCollapsed = !sidebarCollapsed">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M14 0H2C0.893333 0 0 0.893333 0 2V14C0 15.1067 0.893333 16 2 16H14C15.1067 16 16 15.1067 16 14V2C16 0.893333 15.1067 0 14 0ZM1.26667 14V2C1.26667 1.59333 1.59333 1.26667 2 1.26667H4.71333V14.7333H2C1.59333 14.7333 1.26667 14.4067 1.26667 14ZM14.7333 14C14.7333 14.4067 14.4067 14.7333 14 14.7333H5.98V1.26667H14C14.4067 1.26667 14.7333 1.59333 14.7333 2V14ZM9.44 7.9C9.4 7.93333 9.39333 7.97333 9.39333 8C9.39333 8.02667 9.4 8.06667 9.44 8.1L11.9667 10.34C12.2267 10.5733 12.2533 10.9733 12.02 11.2333C11.8933 11.3733 11.72 11.4467 11.5467 11.4467C11.4 11.4467 11.2467 11.3933 11.1267 11.2867L8.6 9.04667C8.3 8.78 8.12667 8.4 8.12667 8C8.12667 7.6 8.3 7.22 8.59333 6.95333L11.12 4.7C11.38 4.46667 11.78 4.48667 12.0133 4.75333C12.2467 5.01333 12.22 5.41333 11.96 5.64667L9.43333 7.9H9.44Z" fill="currentColor"/>
+              </svg>
+            </button>
+            <span x-text="activeContact ? activeContact.name : 'Chat'"></span>
+          </div>
+          <button class="drawer-isa-ai-btn" type="button" @click="openLeadChat()"><i class="fa-solid fa-sparkles"></i> Chat about this lead</button>
+        </header>
+
+        <div class="drawer-isa-tabs" role="tablist">
+          <button type="button" role="tab">Overview</button>
+          <button type="button" role="tab" class="is-active">Text</button>
+          <button type="button" role="tab">Email</button>
+        </div>
+
+        <div class="drawer-isa-thread">
+          <div class="drawer-isa-datedivider"><span>Thursday, March 31st</span></div>
+          <template x-for="(msg, idx) in (activeContact ? activeContact.messages : [])" :key="idx">
+            <div :class="{
+                   'drawer-isa-msg drawer-isa-msg--mine': msg.type === 'mine',
+                   'drawer-isa-msg drawer-isa-msg--contact': msg.type === 'contact'
+                 }">
+              <span x-text="msg.text"></span>
+            </div>
+          </template>
+        </div>
+
+        <div class="drawer-isa-composer">
+          <div class="drawer-isa-draft" x-text="activeContact ? activeContact.draft : ''"></div>
+          <div class="drawer-isa-composer-bar">
+            <div class="drawer-isa-fieldicons">
+              <button type="button" class="drawer-composer-iconbtn" aria-label="Personalization"><i class="fa-solid fa-code"></i></button>
+              <button type="button" class="drawer-composer-iconbtn" aria-label="Emoji"><i class="fa-regular fa-face-smile"></i></button>
+              <button type="button" class="drawer-composer-iconbtn" aria-label="Image"><i class="fa-regular fa-image"></i></button>
+            </div>
+            <div class="drawer-isa-sendbar">
+              <button type="button" class="drawer-isa-clearbtn">CLEAR</button>
+              <button type="button" class="drawer-isa-sendbtn">SEND <i class="fa-solid fa-chevron-down"></i></button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Body: Marketing (routine list + deliverable cards) -->
+    <div class="drawer-body" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }" x-show="activeAgent === 'marketing'">
+      <aside class="drawer-sidebar" :class="{ 'is-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed" aria-label="Marketing routines">
+        <div class="drawer-marketing-listhead">
+          <span class="drawer-marketing-listhead-title">Marketing Routines</span>
+          <span class="drawer-marketing-listhead-total">69 total</span>
+        </div>
+
+        <div class="drawer-isa-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <span>Search triggers</span>
+        </div>
+
+        <ul class="drawer-marketing-list">
+          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-1'" :class="{ 'is-selected': selectedRoutineId === 'routine-1' }">
+            <span class="drawer-marketing-iconbox"><i class="fa-solid fa-house"></i><span class="drawer-marketing-badge">4</span></span>
+            <span class="drawer-marketing-body">
+              <span class="drawer-marketing-name">Listing Shenanigans</span>
+              <span class="drawer-marketing-trigger"><i class="fa-solid fa-bolt-lightning"></i> When listings go active</span>
+            </span>
+          </li>
+          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-2'" :class="{ 'is-selected': selectedRoutineId === 'routine-2' }">
+            <span class="drawer-marketing-iconbox"><i class="fa-solid fa-house"></i><span class="drawer-marketing-badge">2</span></span>
+            <span class="drawer-marketing-body">
+              <span class="drawer-marketing-name">Withdrawal Win-Back</span>
+              <span class="drawer-marketing-trigger"><i class="fa-solid fa-bolt-lightning"></i> When listings go inactive</span>
+            </span>
+          </li>
+          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-3'" :class="{ 'is-selected': selectedRoutineId === 'routine-3' }">
+            <span class="drawer-marketing-iconbox"><i class="fa-solid fa-arrows-rotate"></i><span class="drawer-marketing-badge">3</span></span>
+            <span class="drawer-marketing-body">
+              <span class="drawer-marketing-name">Monday Market Briefing</span>
+              <span class="drawer-marketing-trigger"><i class="fa-solid fa-calendar-week"></i> Every Mon · 9:00 AM</span>
+            </span>
+          </li>
+          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-4'" :class="{ 'is-selected': selectedRoutineId === 'routine-4' }">
+            <span class="drawer-marketing-iconbox"><i class="fa-solid fa-arrows-rotate"></i><span class="drawer-marketing-badge">1</span></span>
+            <span class="drawer-marketing-body">
+              <span class="drawer-marketing-name">Quarterly Farm Postcard</span>
+              <span class="drawer-marketing-trigger"><i class="fa-solid fa-calendar-week"></i> Every 1st of quarter</span>
+            </span>
+          </li>
+          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-5'" :class="{ 'is-selected': selectedRoutineId === 'routine-5' }">
+            <span class="drawer-marketing-datebox"><span>JUN</span><span>16</span></span>
+            <span class="drawer-marketing-body">
+              <span class="drawer-marketing-name">Client Anniversary Touch</span>
+              <span class="drawer-marketing-trigger"><i class="fa-solid fa-calendar-week"></i> Jun 16, 2026 · one-time</span>
+            </span>
+          </li>
+          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-6'" :class="{ 'is-selected': selectedRoutineId === 'routine-6' }">
+            <span class="drawer-marketing-datebox"><span>OCT</span><span>01</span></span>
+            <span class="drawer-marketing-body">
+              <span class="drawer-marketing-name">Fall Newsletter Send</span>
+              <span class="drawer-marketing-trigger"><i class="fa-solid fa-calendar-week"></i> Oct 1, 2025 · one-time</span>
+            </span>
+          </li>
+          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-7'" :class="{ 'is-selected': selectedRoutineId === 'routine-7' }">
+            <span class="drawer-marketing-iconbox"><i class="fa-solid fa-house"></i><span class="drawer-marketing-badge">1</span></span>
+            <span class="drawer-marketing-body">
+              <span class="drawer-marketing-name">98052 Farm Campaign</span>
+              <span class="drawer-marketing-trigger"><i class="fa-solid fa-bolt-lightning"></i> Drafted by AI Coordinator</span>
+            </span>
+          </li>
+        </ul>
+      </aside>
+
+      <section class="drawer-chatpane" aria-label="Marketing routine detail">
+        <div class="drawer-marketing-headblock">
+          <div class="drawer-marketing-titlerow">
+            <button type="button" class="drawer-panel-toggle" aria-label="Toggle routine list panel" @click="sidebarCollapsed = !sidebarCollapsed">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M14 0H2C0.893333 0 0 0.893333 0 2V14C0 15.1067 0.893333 16 2 16H14C15.1067 16 16 15.1067 16 14V2C16 0.893333 15.1067 0 14 0ZM1.26667 14V2C1.26667 1.59333 1.59333 1.26667 2 1.26667H4.71333V14.7333H2C1.59333 14.7333 1.26667 14.4067 1.26667 14ZM14.7333 14C14.7333 14.4067 14.4067 14.7333 14 14.7333H5.98V1.26667H14C14.4067 1.26667 14.7333 1.59333 14.7333 2V14ZM9.44 7.9C9.4 7.93333 9.39333 7.97333 9.39333 8C9.39333 8.02667 9.4 8.06667 9.44 8.1L11.9667 10.34C12.2267 10.5733 12.2533 10.9733 12.02 11.2333C11.8933 11.3733 11.72 11.4467 11.5467 11.4467C11.4 11.4467 11.2467 11.3933 11.1267 11.2867L8.6 9.04667C8.3 8.78 8.12667 8.4 8.12667 8C8.12667 7.6 8.3 7.22 8.59333 6.95333L11.12 4.7C11.38 4.46667 11.78 4.48667 12.0133 4.75333C12.2467 5.01333 12.22 5.41333 11.96 5.64667L9.43333 7.9H9.44Z" fill="currentColor"/>
+              </svg>
+            </button>
+            <span class="drawer-marketing-title" x-text="activeRoutine ? activeRoutine.name : 'Routine'"></span>
+          </div>
+          <p class="drawer-marketing-desc" x-text="activeRoutine ? activeRoutine.description : ''"></p>
+          <div class="drawer-marketing-fires">
+            <span>Fires when:</span>
+            <i :class="activeRoutine && activeRoutine.triggerIcon === 'calendar' ? 'fa-solid fa-calendar-week' : 'fa-solid fa-bolt-lightning'"></i>
+            <span x-text="activeRoutine ? activeRoutine.triggerText : ''"></span>
+          </div>
+        </div>
+
+        <div class="drawer-marketing-cards">
+          <template x-for="(card, idx) in (activeRoutine ? activeRoutine.cards : [])" :key="idx">
+            <div class="drawer-marketing-card">
+              <div class="drawer-marketing-card-address">
+                <p x-text="card.address"></p>
+                <p x-text="card.subtitle"></p>
+              </div>
+              <div class="drawer-marketing-card-divider"></div>
+              <div class="drawer-marketing-card-rollup">
+                <span>Included Deliverables</span>
+                <p x-text="card.deliverables"></p>
+              </div>
+              <div class="drawer-marketing-card-divider"></div>
+              <div class="drawer-marketing-card-meta">
+                <span><i class="fa-regular fa-calendar"></i> <span x-text="'Target: ' + card.target"></span></span>
+                <span class="drawer-marketing-card-by" x-text="'By ' + card.by"></span>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+    </div>
+
+    <!-- Body: Ops (embedded upsell — this fictional user hasn't hired the Ops agent
+         yet, so the Ops pill shows a pitch instead of a working sidebar/chat pane).
+         Structurally a single scrollable column, not the sidebar+detail shell the
+         other three agent bodies share — this is marketing content, not a tool. -->
+    <div class="drawer-body drawer-body--ops" x-show="activeAgent === 'ops'">
+      <section class="drawer-ops-page" aria-label="Hire the Ops AI team">
+
+        <!-- Backsplash: same glow video as the header (muted/low-opacity/blurred) plus
+             two abstract gradient blobs, all sitting behind a light tint wash so the
+             page reads as "soft color on white" rather than a flat white card. -->
+        <div class="drawer-ops-bg" aria-hidden="true">
+          <video class="drawer-ops-bg-video" src="./Blur-Loop.mp4" autoplay muted loop playsinline
+                 x-ref="opsGlowVideo" x-init="if (prefersReducedMotion) $refs.opsGlowVideo.pause()"></video>
+          <span class="drawer-ops-blob drawer-ops-blob--a"></span>
+          <span class="drawer-ops-blob drawer-ops-blob--b"></span>
+          <div class="drawer-ops-bg-wash"></div>
+        </div>
+
+        <div class="drawer-ops-scroll">
+
+          <div class="drawer-ops-hero">
+            <span class="drawer-ops-eyebrow ops-mask"><span class="ops-mask-inner">Operations AI team</span></span>
+            <h2 class="drawer-ops-headline ops-mask" style="--mask-delay:70ms">
+              <span class="ops-mask-inner">Every task <span class="drawer-ops-accent">gets done</span> between showings.</span>
+            </h2>
+            <p class="drawer-ops-sub ops-fade" style="--fade-delay:260ms">Your AI Ops team tracks every deal in your pipeline, keeps tasks and deadlines current, and sends status updates your team can trust — all before you have to ask.</p>
+            <button type="button" class="drawer-ops-cta-btn ops-fade" style="--fade-delay:360ms">Hire Today</button>
+          </div>
+
+          <div class="drawer-ops-tiles" x-init="opsReveal($el)">
+            <h3 class="drawer-ops-tileshead">What it handles</h3>
+            <div class="drawer-ops-tilegrid">
+              <div class="drawer-ops-tile">
+                <span class="drawer-ops-tilebar"></span>
+                <span class="drawer-ops-tilenum">01</span>
+                <h4>Pipeline management</h4>
+                <p>Moves every deal through the right stage automatically as tasks get marked done.</p>
+              </div>
+              <div class="drawer-ops-tile">
+                <span class="drawer-ops-tilebar"></span>
+                <span class="drawer-ops-tilenum">02</span>
+                <h4>Transaction tracking</h4>
+                <p>Keeps tasks, deadlines, and paperwork status current on every active transaction.</p>
+              </div>
+              <div class="drawer-ops-tile">
+                <span class="drawer-ops-tilebar"></span>
+                <span class="drawer-ops-tilenum">03</span>
+                <h4>Status updates</h4>
+                <p>Sends your team a clear update on where each deal stands, without anyone having to ask.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="drawer-ops-cta" x-init="opsReveal($el)">
+            <span class="drawer-ops-cta-eyebrow">Ready when you are</span>
+            <h3 class="drawer-ops-cta-headline">Let it run your operations, so you can run your business.</h3>
+            <div class="drawer-ops-cta-actions">
+              <button type="button" class="drawer-ops-cta-primary">Get started</button>
+              <button type="button" class="drawer-ops-cta-ghost">See how it works</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </aside>
+
+</div>
+
+
+</body>
+</html>
