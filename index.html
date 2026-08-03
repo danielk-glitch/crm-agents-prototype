@@ -90,6 +90,14 @@
             <button type="button" :class="{ 'is-active': coordinatorPattern === 'combined' }" @click="setCoordinatorPattern('combined')">Combined</button>
           </div>
         </div>
+        <div class="scaffold-note-controls">
+          <span class="scaffold-note-controls-label">ISA tab version</span>
+          <div class="chrome-toggle" role="group" aria-label="ISA tab version">
+            <button type="button" :class="{ 'is-active': isaVersion === '7a' }" @click="setIsaVersion('7a')">Queue (7a)</button>
+            <button type="button" :class="{ 'is-active': isaVersion === '9a' }" @click="setIsaVersion('9a')">Dashboard (9a)</button>
+            <button type="button" :class="{ 'is-active': isaVersion === 'marketing' }" @click="setIsaVersion('marketing')">Marketing (1c)</button>
+          </div>
+        </div>
       </div>
     </main>
 
@@ -722,6 +730,31 @@
                     <p class="celebration-banner-body" x-text="msg.text"></p>
                   </div>
                 </template>
+
+                <!-- Suggested opening text — offered when taking over a lead from the ISA queue -->
+                <template x-if="msg.type === 'script'">
+                  <div class="drawer-agent-bubble drawer-script-bubble">
+                    <span class="drawer-script-label" x-text="msg.label"></span>
+                    <p class="agent-bubble-text drawer-script-text" x-text="msg.text"></p>
+                  </div>
+                </template>
+
+                <!-- Call offer — same takeover flow; lets the agent start a call instead of texting -->
+                <template x-if="msg.type === 'call-offer'">
+                  <div class="drawer-agent-bubble">
+                    <p class="agent-bubble-text" x-text="msg.text"></p>
+                    <div class="drawer-call-offer-actions" x-show="!msg._calling">
+                      <button type="button" class="job-btn filled-ai" @click="startIsaCall(idx)">
+                        <i class="fa-solid fa-phone"></i> Start call
+                      </button>
+                      <button type="button" class="drawer-isa-card-tertiary" @click="msg._dismissed = true" x-show="!msg._dismissed">Not now</button>
+                    </div>
+                    <div class="drawer-call-offer-status" x-show="msg._calling">
+                      <i class="fa-solid fa-phone-volume"></i>
+                      <span x-text="'Calling ' + msg.leadName + '…'"></span>
+                    </div>
+                  </div>
+                </template>
               </div>
             </template>
           </div>
@@ -1189,147 +1222,536 @@ Daniel</div>
       </aside>
     </div>
 
-    <!-- Body: ISA (contact list + lead chat) -->
-    <div class="drawer-body" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }" x-show="activeAgent === 'isa'">
-      <aside class="drawer-sidebar" :class="{ 'is-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed" aria-label="Contacts">
-        <button class="drawer-isa-leadsbtn" type="button"><i class="fa-solid fa-arrow-up-right-from-square"></i> View in Leads Index</button>
+    <!-- Body: ISA v1 — 7a (category queue + detail pane + overview column) -->
+    <div class="drawer-body" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }" x-show="activeAgent === 'isa' && isaVersion === '7a'">
+      <aside class="drawer-sidebar" :class="{ 'is-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed" aria-label="ISA queue">
+        <div class="pipeline-group">
+          <div class="pipeline-header">
+            <span class="pipeline-eyebrow">ISA</span>
+            <span class="pipeline-total">400 total</span>
+          </div>
+          <div class="pipeline-rows">
+            <div class="pipeline-line"></div>
+            <template x-for="cat in isaCategories.slice(0, 3)" :key="cat.id">
+              <button type="button" class="job-status-row" :data-category="cat.dataCategory"
+                      :class="{ 'is-active': isaSelectedCategory === cat.id }"
+                      @click="selectIsaCategory(cat.id)">
+                <span class="row-dot"></span>
+                <span class="job-status-content">
+                  <span class="job-status-title-row"><span class="job-status-title" x-text="cat.label"></span></span>
+                  <span class="job-status-meta" x-text="cat.sublabel"></span>
+                </span>
+                <span class="job-status-right"><span class="job-status-num" x-text="cat.count"></span><i class="fa-solid fa-chevron-right"></i></span>
+              </button>
+            </template>
+          </div>
 
-        <div class="drawer-isa-search">
-          <i class="fa-solid fa-magnifying-glass"></i>
-          <span>Search contacts</span>
+          <div class="drawer-isa-rail-divider"></div>
+
+          <!-- Need info / Discover aren't pipeline stages (no urgency sequence between them),
+               so this group drops the connecting rail line from .pipeline-rows above. -->
+          <div class="drawer-isa-rail-secondary">
+            <template x-for="cat in isaCategories.slice(3)" :key="cat.id">
+              <button type="button" class="job-status-row" :data-category="cat.dataCategory"
+                      :class="{ 'is-active': isaSelectedCategory === cat.id }"
+                      @click="selectIsaCategory(cat.id)">
+                <span class="row-dot"></span>
+                <span class="job-status-content">
+                  <span class="job-status-title-row"><span class="job-status-title" x-text="cat.label"></span></span>
+                  <span class="job-status-meta" x-text="cat.sublabel"></span>
+                </span>
+                <span class="job-status-right"><span class="job-status-num" x-text="cat.count"></span><i class="fa-solid fa-chevron-right"></i></span>
+              </button>
+            </template>
+          </div>
         </div>
-
-        <ul class="drawer-contact-list">
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-1'" :class="{ 'is-selected': selectedContactId === 'contact-1' }">
-            <span class="drawer-contact-avatar">JD</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Jane Doe</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 12 <i class="fa-solid fa-envelope"></i> 5</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-2'" :class="{ 'is-selected': selectedContactId === 'contact-2' }">
-            <span class="drawer-contact-avatar">MC</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Marcus Chen</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 8 <i class="fa-solid fa-envelope"></i> 2</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-3'" :class="{ 'is-selected': selectedContactId === 'contact-3' }">
-            <span class="drawer-contact-avatar">SW</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Sarah Whitfield</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 21 <i class="fa-solid fa-envelope"></i> 9</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-4'" :class="{ 'is-selected': selectedContactId === 'contact-4' }">
-            <span class="drawer-contact-avatar">DK</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">David Kim</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 3 <i class="fa-solid fa-envelope"></i> 1</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-5'" :class="{ 'is-selected': selectedContactId === 'contact-5' }">
-            <span class="drawer-contact-avatar">PP</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Priya Patel</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 15 <i class="fa-solid fa-envelope"></i> 6</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-6'" :class="{ 'is-selected': selectedContactId === 'contact-6' }">
-            <span class="drawer-contact-avatar">TB</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Tyler Brooks</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 6 <i class="fa-solid fa-envelope"></i> 3</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-7'" :class="{ 'is-selected': selectedContactId === 'contact-7' }">
-            <span class="drawer-contact-avatar">AO</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Amara Okafor</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 18 <i class="fa-solid fa-envelope"></i> 4</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-8'" :class="{ 'is-selected': selectedContactId === 'contact-8' }">
-            <span class="drawer-contact-avatar">LS</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Liam Sanders</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 2 <i class="fa-solid fa-envelope"></i> 0</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-9'" :class="{ 'is-selected': selectedContactId === 'contact-9' }">
-            <span class="drawer-contact-avatar">NR</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Natalie Reyes</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 27 <i class="fa-solid fa-envelope"></i> 11</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-10'" :class="{ 'is-selected': selectedContactId === 'contact-10' }">
-            <span class="drawer-contact-avatar">OH</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Omar Haddad</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 9 <i class="fa-solid fa-envelope"></i> 5</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-11'" :class="{ 'is-selected': selectedContactId === 'contact-11' }">
-            <span class="drawer-contact-avatar">GL</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Grace Lindqvist</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 5 <i class="fa-solid fa-envelope"></i> 2</span>
-            </span>
-          </li>
-          <li class="drawer-contact-row" @click="selectedContactId = 'contact-12'" :class="{ 'is-selected': selectedContactId === 'contact-12' }">
-            <span class="drawer-contact-avatar">JE</span>
-            <span class="drawer-contact-body">
-              <span class="drawer-contact-name">Jordan Ellis</span>
-              <span class="drawer-contact-rollup"><i class="fa-solid fa-message"></i> 4 <i class="fa-solid fa-envelope"></i> 2</span>
-            </span>
-          </li>
-        </ul>
       </aside>
 
-      <section class="drawer-chatpane" aria-label="Lead chat">
-        <header class="drawer-isa-chat-header">
+      <section class="drawer-chatpane drawer-isa-detailpane" aria-label="ISA queue detail">
+        <div class="drawer-isa-detail-head">
           <div class="drawer-chat-header-left">
-            <button type="button" class="drawer-panel-toggle" aria-label="Toggle contact list panel" @click="sidebarCollapsed = !sidebarCollapsed">
+            <button type="button" class="drawer-panel-toggle" aria-label="Toggle category list panel" @click="sidebarCollapsed = !sidebarCollapsed">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <path d="M14 0H2C0.893333 0 0 0.893333 0 2V14C0 15.1067 0.893333 16 2 16H14C15.1067 16 16 15.1067 16 14V2C16 0.893333 15.1067 0 14 0ZM1.26667 14V2C1.26667 1.59333 1.59333 1.26667 2 1.26667H4.71333V14.7333H2C1.59333 14.7333 1.26667 14.4067 1.26667 14ZM14.7333 14C14.7333 14.4067 14.4067 14.7333 14 14.7333H5.98V1.26667H14C14.4067 1.26667 14.7333 1.59333 14.7333 2V14ZM9.44 7.9C9.4 7.93333 9.39333 7.97333 9.39333 8C9.39333 8.02667 9.4 8.06667 9.44 8.1L11.9667 10.34C12.2267 10.5733 12.2533 10.9733 12.02 11.2333C11.8933 11.3733 11.72 11.4467 11.5467 11.4467C11.4 11.4467 11.2467 11.3933 11.1267 11.2867L8.6 9.04667C8.3 8.78 8.12667 8.4 8.12667 8C8.12667 7.6 8.3 7.22 8.59333 6.95333L11.12 4.7C11.38 4.46667 11.78 4.48667 12.0133 4.75333C12.2467 5.01333 12.22 5.41333 11.96 5.64667L9.43333 7.9H9.44Z" fill="currentColor"/>
               </svg>
             </button>
-            <span x-text="activeContact ? activeContact.name : 'Chat'"></span>
+            <div class="drawer-isa-detail-headtext">
+              <div class="drawer-isa-detail-title" x-text="isaDetail.title"></div>
+              <div class="drawer-isa-detail-subtitle" x-text="isaDetail.subtitle"></div>
+            </div>
           </div>
-          <button class="drawer-isa-ai-btn" type="button" @click="openLeadChat()"><i class="fa-solid fa-sparkles"></i> Chat about this lead</button>
-        </header>
 
-        <div class="drawer-isa-tabs" role="tablist">
-          <button type="button" role="tab">Overview</button>
-          <button type="button" role="tab" class="is-active">Text</button>
-          <button type="button" role="tab">Email</button>
+          <!-- Below the drawer-panel width breakpoint (or once manually collapsed), the
+               Overview column disappears from the layout and this button + popover surfaces
+               its content instead — same dock-vs-popover pattern as the Coordinator tab's
+               "Details" panel/popover above. -->
+          <div class="drawer-chat-header-right" x-show="!isaOverviewDocked"
+               x-transition:enter="tabswap-fade-enter" x-transition:enter-start="tabswap-fade-enter-start" x-transition:enter-end="tabswap-fade-enter-end">
+            <div class="drawer-info-trigger" @click.outside="isaOverviewOpen = false">
+              <button class="drawer-icon-circle" type="button" aria-label="Overview" aria-haspopup="true"
+                      :aria-expanded="isaOverviewOpen ? 'true' : 'false'" @click="toggleIsaOverview()">
+                <i class="fa-solid fa-list"></i>
+              </button>
+
+              <div class="drawer-info-popover" x-show="isaOverviewOpen" @click.stop
+                   x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end"
+                   x-transition:leave="qb-search-leave" x-transition:leave-start="qb-search-leave-start" x-transition:leave-end="qb-search-leave-end">
+                <div class="drawer-info-panel-body">
+
+                  <section class="drawer-info-section">
+                    <header class="drawer-info-section-head"><h4>Setup progress</h4></header>
+                    <div class="drawer-isa-progress-row">
+                      <span class="drawer-isa-progressring" :style="'background: conic-gradient(var(--ai) 0% ' + Math.round(100 * isaSetupProgress.done / isaSetupProgress.total) + '%, var(--stroke) ' + Math.round(100 * isaSetupProgress.done / isaSetupProgress.total) + '% 100%)'">
+                        <span class="drawer-isa-progressring-inner" x-text="isaSetupProgress.done + '/' + isaSetupProgress.total"></span>
+                      </span>
+                      <span class="drawer-isa-progress-label" x-text="isaSetupProgress.done + ' of ' + isaSetupProgress.total + ' configured'"></span>
+                    </div>
+                    <div class="drawer-isa-setup-list">
+                      <template x-for="(step, idx) in isaSetupSteps" :key="idx">
+                        <div class="drawer-isa-setup-row">
+                          <div class="drawer-isa-setup-body">
+                            <div class="drawer-isa-setup-title" x-text="step.title"></div>
+                            <div class="drawer-isa-setup-meta" x-text="step.meta"></div>
+                          </div>
+                          <span class="drawer-isa-setup-cta" x-text="step.cta"></span>
+                        </div>
+                      </template>
+                    </div>
+                  </section>
+
+                  <section class="drawer-info-section">
+                    <header class="drawer-info-section-head">
+                      <h4>Report</h4>
+                      <div class="drawer-isa-scopetoggle">
+                        <button type="button" :class="{ 'is-active': isaReportScope === 'me' }" @click="setIsaReportScope('me')">Me</button>
+                        <button type="button" :class="{ 'is-active': isaReportScope === 'team' }" @click="setIsaReportScope('team')">Team</button>
+                      </div>
+                    </header>
+
+                    <div class="drawer-isa-hourscard">
+                      <div class="drawer-isa-hours-label" x-text="'So far, Gabbi has saved ' + isaReportStats.scopeLabel"></div>
+                      <div class="drawer-isa-hours-value"><span x-text="isaReportStats.hoursSaved"></span> <span class="drawer-isa-hours-unit">hours</span></div>
+                      <div class="drawer-isa-hours-sub">Time spent messaging, qualifying, and following up</div>
+                    </div>
+
+                    <div class="drawer-isa-statlist drawer-isa-statlist--dashed">
+                      <div class="drawer-isa-stat-row"><span>Texts composed &amp; sent</span><span x-text="isaReportStats.textsSent"></span></div>
+                      <div class="drawer-isa-stat-row"><span>Listings recommended</span><span x-text="isaReportStats.listingsRecommended"></span></div>
+                      <div class="drawer-isa-stat-row"><span>Home app invites</span><span x-text="isaReportStats.homeAppInvites"></span></div>
+                    </div>
+
+                    <div class="drawer-isa-statlist-label">This week's report</div>
+                    <div class="drawer-isa-statlist">
+                      <div class="drawer-isa-stat-row"><span>Qualified</span><span x-text="isaReportStats.qualified"></span></div>
+                      <div class="drawer-isa-stat-row"><span>Engagements</span><span x-text="isaReportStats.engagements"></span></div>
+                      <div class="drawer-isa-stat-row"><span>Website visits</span><span x-text="isaReportStats.websiteVisits"></span></div>
+                      <div class="drawer-isa-stat-row"><span>Home app visits</span><span x-text="isaReportStats.homeAppVisits"></span></div>
+                    </div>
+                    <a href="#" class="drawer-isa-seeall" @click.prevent>See full activity →</a>
+                  </section>
+
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="drawer-isa-thread">
-          <div class="drawer-isa-datedivider"><span>Thursday, March 31st</span></div>
-          <template x-for="(msg, idx) in (activeContact ? activeContact.messages : [])" :key="idx">
-            <div :class="{
-                   'drawer-isa-msg drawer-isa-msg--mine': msg.type === 'mine',
-                   'drawer-isa-msg drawer-isa-msg--contact': msg.type === 'contact'
-                 }">
-              <span x-text="msg.text"></span>
+        <div class="drawer-isa-detail-body">
+
+          <template x-if="isaIsExpandable">
+            <div class="drawer-isa-cardlist">
+              <template x-for="(card, idx) in isaDetail.cards" :key="isaSelectedCategory + '-' + idx">
+                <div class="drawer-isa-card">
+                  <div class="drawer-isa-card-head" @click="toggleIsaCard(isaSelectedCategory + '-' + idx)">
+                    <span class="drawer-isa-card-name" x-text="card.name"></span>
+                    <span class="drawer-isa-card-headright">
+                      <span class="drawer-isa-card-time" x-text="isaDetail.time"></span>
+                      <i class="fa-solid" :class="isaExpandedCard === (isaSelectedCategory + '-' + idx) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                    </span>
+                  </div>
+                  <div class="drawer-isa-card-note" x-text="card.note"></div>
+
+                  <template x-if="isaExpandedCard === (isaSelectedCategory + '-' + idx)">
+                    <div class="drawer-isa-card-expanded">
+                      <div class="drawer-isa-card-block">
+                        <div class="drawer-isa-card-eyebrow">Lead summary</div>
+                        <div class="drawer-isa-card-text" x-text="card.leadSummary"></div>
+                      </div>
+                      <div class="drawer-isa-card-block">
+                        <div class="drawer-isa-card-eyebrow">Conversation summary</div>
+                        <div class="drawer-isa-card-text" x-text="card.conversationSummary"></div>
+                      </div>
+                      <div class="drawer-isa-card-block">
+                        <div class="drawer-isa-card-eyebrow">Suggested next steps</div>
+                        <ul class="drawer-isa-card-steps">
+                          <template x-for="(step, sidx) in card.nextSteps" :key="sidx">
+                            <li x-text="step"></li>
+                          </template>
+                        </ul>
+                      </div>
+                    </div>
+                  </template>
+
+                  <div class="drawer-isa-card-actions">
+                    <div class="drawer-isa-card-actions-question" x-text="isaDetail.expandQuestion"></div>
+                    <div class="drawer-isa-card-actions-row">
+                      <button type="button" class="job-btn filled-ai" @click="isaSelectedCategory === 'needsAttention' && takeOverIsaLead(card)" x-text="isaDetail.expandPrimary"></button>
+                      <button type="button" class="job-btn outline-ai" x-text="isaDetail.expandSecondary"></button>
+                      <button type="button" class="drawer-isa-card-tertiary" :class="{ 'has-icon': isaDetail.expandTertiaryIcon }"
+                              @click="isaDetail.expandTertiaryIcon && openIsaLeadChat(card.name)">
+                        <i class="fa-solid fa-comment-dots" x-show="isaDetail.expandTertiaryIcon"></i>
+                        <span x-text="isaDetail.expandTertiary"></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </template>
             </div>
           </template>
-        </div>
 
-        <div class="drawer-isa-composer">
-          <div class="drawer-isa-draft" x-text="activeContact ? activeContact.draft : ''"></div>
-          <div class="drawer-isa-composer-bar">
-            <div class="drawer-isa-fieldicons">
-              <button type="button" class="drawer-composer-iconbtn" aria-label="Personalization"><i class="fa-solid fa-code"></i></button>
-              <button type="button" class="drawer-composer-iconbtn" aria-label="Emoji"><i class="fa-regular fa-face-smile"></i></button>
-              <button type="button" class="drawer-composer-iconbtn" aria-label="Image"><i class="fa-regular fa-image"></i></button>
+          <template x-if="isaIsNeedInfo">
+            <div>
+              <div class="drawer-isa-gabbi-row">
+                <span class="drawer-isa-gabbi-avatar">G</span>
+                <div class="drawer-isa-gabbi-body">
+                  <div class="drawer-isa-gabbi-label">Gabbi</div>
+                  <div class="drawer-isa-gabbi-bubble">
+                    <div class="drawer-isa-gabbi-bubbletitle" x-text="isaDetail.upsellTitle"></div>
+                    <div class="drawer-isa-gabbi-bubbletext" x-text="isaDetail.upsellBody"></div>
+                  </div>
+                  <button type="button" class="job-btn filled-ai drawer-isa-gabbi-cta" x-text="isaDetail.upsellCta"></button>
+                </div>
+              </div>
+
+              <div class="drawer-isa-rollupcard">
+                <template x-for="(stat, idx) in isaDetail.rollup" :key="idx">
+                  <div class="drawer-isa-rollup-row">
+                    <div>
+                      <div class="drawer-isa-rollup-label" x-text="stat.label"></div>
+                      <div class="drawer-isa-rollup-note" x-text="stat.note"></div>
+                    </div>
+                    <div class="drawer-isa-rollup-count" x-text="stat.count"></div>
+                  </div>
+                </template>
+              </div>
             </div>
-            <div class="drawer-isa-sendbar">
-              <button type="button" class="drawer-isa-clearbtn">CLEAR</button>
-              <button type="button" class="drawer-isa-sendbtn">SEND <i class="fa-solid fa-chevron-down"></i></button>
+          </template>
+
+          <template x-if="isaIsOtherCategory">
+            <div class="drawer-isa-cardlist">
+              <template x-for="(card, idx) in isaDetail.cards" :key="isaSelectedCategory + '-' + idx">
+                <div class="drawer-isa-card">
+                  <div class="drawer-isa-card-head">
+                    <span class="drawer-isa-card-name" x-text="card.name"></span>
+                    <span class="drawer-isa-card-time" x-text="isaDetail.time"></span>
+                  </div>
+                  <div class="drawer-isa-card-note" x-text="card.note"></div>
+                  <div class="drawer-isa-card-actions-row">
+                    <button type="button" class="job-btn filled-ai" x-text="isaDetail.primary"></button>
+                    <button type="button" class="job-btn outline-ai" x-show="isaDetail.hasSecondary" x-text="isaDetail.secondary"></button>
+                    <button type="button" class="drawer-isa-card-tertiary" x-text="isaDetail.dismiss"></button>
+                  </div>
+                </div>
+              </template>
             </div>
+          </template>
+
+          <div class="drawer-isa-detail-more" x-show="!isaIsNeedInfo" x-text="isaDetail.moreLabel"></div>
+        </div>
+      </section>
+
+      <aside class="drawer-info-panel is-docked drawer-isa-overview" x-show="isaOverviewDocked" aria-label="ISA overview">
+        <header class="drawer-info-panel-head">
+          <span class="drawer-info-panel-title">Overview</span>
+          <button class="drawer-info-collapse" type="button" aria-label="Collapse panel" @click="isaOverviewCollapsed = true">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </header>
+        <div class="drawer-info-panel-body">
+
+          <section class="drawer-info-section">
+            <header class="drawer-info-section-head"><h4>Setup progress</h4></header>
+            <div class="drawer-isa-progress-row">
+              <span class="drawer-isa-progressring" :style="'background: conic-gradient(var(--ai) 0% ' + Math.round(100 * isaSetupProgress.done / isaSetupProgress.total) + '%, var(--stroke) ' + Math.round(100 * isaSetupProgress.done / isaSetupProgress.total) + '% 100%)'">
+                <span class="drawer-isa-progressring-inner" x-text="isaSetupProgress.done + '/' + isaSetupProgress.total"></span>
+              </span>
+              <span class="drawer-isa-progress-label" x-text="isaSetupProgress.done + ' of ' + isaSetupProgress.total + ' configured'"></span>
+            </div>
+            <div class="drawer-isa-setup-list">
+              <template x-for="(step, idx) in isaSetupSteps" :key="idx">
+                <div class="drawer-isa-setup-row">
+                  <div class="drawer-isa-setup-body">
+                    <div class="drawer-isa-setup-title" x-text="step.title"></div>
+                    <div class="drawer-isa-setup-meta" x-text="step.meta"></div>
+                  </div>
+                  <span class="drawer-isa-setup-cta" x-text="step.cta"></span>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <section class="drawer-info-section">
+            <header class="drawer-info-section-head">
+              <h4>Report</h4>
+              <div class="drawer-isa-scopetoggle">
+                <button type="button" :class="{ 'is-active': isaReportScope === 'me' }" @click="setIsaReportScope('me')">Me</button>
+                <button type="button" :class="{ 'is-active': isaReportScope === 'team' }" @click="setIsaReportScope('team')">Team</button>
+              </div>
+            </header>
+
+            <div class="drawer-isa-hourscard">
+              <div class="drawer-isa-hours-label" x-text="'So far, Gabbi has saved ' + isaReportStats.scopeLabel"></div>
+              <div class="drawer-isa-hours-value"><span x-text="isaReportStats.hoursSaved"></span> <span class="drawer-isa-hours-unit">hours</span></div>
+              <div class="drawer-isa-hours-sub">Time spent messaging, qualifying, and following up</div>
+            </div>
+
+            <div class="drawer-isa-statlist drawer-isa-statlist--dashed">
+              <div class="drawer-isa-stat-row"><span>Texts composed &amp; sent</span><span x-text="isaReportStats.textsSent"></span></div>
+              <div class="drawer-isa-stat-row"><span>Listings recommended</span><span x-text="isaReportStats.listingsRecommended"></span></div>
+              <div class="drawer-isa-stat-row"><span>Home app invites</span><span x-text="isaReportStats.homeAppInvites"></span></div>
+            </div>
+
+            <div class="drawer-isa-statlist-label">This week's report</div>
+            <div class="drawer-isa-statlist">
+              <div class="drawer-isa-stat-row"><span>Qualified</span><span x-text="isaReportStats.qualified"></span></div>
+              <div class="drawer-isa-stat-row"><span>Engagements</span><span x-text="isaReportStats.engagements"></span></div>
+              <div class="drawer-isa-stat-row"><span>Website visits</span><span x-text="isaReportStats.websiteVisits"></span></div>
+              <div class="drawer-isa-stat-row"><span>Home app visits</span><span x-text="isaReportStats.homeAppVisits"></span></div>
+            </div>
+            <a href="#" class="drawer-isa-seeall" @click.prevent>See full activity →</a>
+          </section>
+
+        </div>
+      </aside>
+    </div>
+
+    <!-- Body: ISA v2 — 9a (read-only activity dashboard, alternative to the 7a queue) -->
+    <div class="drawer-body drawer-body--isa2" x-show="activeAgent === 'isa' && isaVersion === '9a'">
+      <section class="drawer-isa2-pane" aria-label="ISA activity dashboard">
+        <div class="drawer-isa2-columns">
+
+          <div class="drawer-isa2-main">
+            <div class="drawer-isa2-head">
+              <h2>Gabbi Messaging Activity</h2>
+              <div class="drawer-isa2-scope-pill"><span x-text="isaV2ScopeLabel"></span> <i class="fa-solid fa-chevron-down"></i></div>
+            </div>
+
+            <div class="drawer-isa2-highlights">
+              <template x-for="stat in isaV2Highlights" :key="stat.label">
+                <div class="drawer-isa2-highlight">
+                  <div class="drawer-isa2-highlight-top">
+                    <span class="drawer-isa2-highlight-count" x-text="stat.count"></span>
+                    <i class="fa-solid" :class="stat.icon"></i>
+                  </div>
+                  <div class="drawer-isa2-highlight-label" x-text="stat.label"></div>
+                  <div class="drawer-isa2-highlight-note" x-text="stat.note"></div>
+                </div>
+              </template>
+            </div>
+
+            <div class="drawer-isa2-reportcard">
+              <div class="drawer-isa2-hero">
+                <div class="drawer-isa2-hero-label" x-text="isaV2Hero.label"></div>
+                <div class="drawer-isa2-hero-value"><span x-text="isaV2Hero.hours"></span> <span class="drawer-isa2-hero-unit">hours</span></div>
+                <div class="drawer-isa2-hero-note" x-text="isaV2Hero.note"></div>
+              </div>
+
+              <div class="drawer-isa2-leadsblock">
+                <div class="drawer-isa2-leadsblock-count" x-text="isaV2Leads.count.toLocaleString()"></div>
+                <div class="drawer-isa2-leadsblock-label" x-text="isaV2Leads.label"></div>
+                <div class="drawer-isa2-leadsblock-note" x-text="isaV2Leads.addedNote"></div>
+                <div class="drawer-isa2-leadsblock-sub" x-text="isaV2Leads.sub"></div>
+              </div>
+
+              <div class="drawer-isa2-sectionpill-row"><span class="drawer-isa2-sectionpill">Gabbi Messaging</span></div>
+              <div class="drawer-isa2-metricgrid drawer-isa2-metricgrid--2col">
+                <template x-for="stat in isaV2Messaging" :key="stat.label">
+                  <div class="drawer-isa2-metric">
+                    <div class="drawer-isa2-metric-count" x-text="stat.count.toLocaleString()"></div>
+                    <div class="drawer-isa2-metric-label" x-text="stat.label"></div>
+                    <div class="drawer-isa2-metric-note" x-text="stat.note"></div>
+                  </div>
+                </template>
+              </div>
+
+              <div class="drawer-isa2-sectionpill-row drawer-isa2-sectionpill-row--divider"><span class="drawer-isa2-sectionpill">Gabbi Nurture</span></div>
+              <div class="drawer-isa2-metricgrid drawer-isa2-metricgrid--4col">
+                <template x-for="stat in isaV2Nurture" :key="stat.label">
+                  <div class="drawer-isa2-metric drawer-isa2-metric--sm">
+                    <div class="drawer-isa2-metric-count" x-text="stat.count.toLocaleString()"></div>
+                    <div class="drawer-isa2-metric-label" x-text="stat.label"></div>
+                  </div>
+                </template>
+              </div>
+              <div class="drawer-isa2-metricgrid drawer-isa2-metricgrid--2col drawer-isa2-metricgrid--last">
+                <div class="drawer-isa2-metric drawer-isa2-metric--sm">
+                  <div class="drawer-isa2-metric-count" x-text="isaV2HomeAppInvites.count.toLocaleString()"></div>
+                  <div class="drawer-isa2-metric-label" x-text="isaV2HomeAppInvites.label"></div>
+                </div>
+                <div class="drawer-isa2-metric drawer-isa2-metric--sm">
+                  <div class="drawer-isa2-metric-link" x-text="isaV2ReferralCta.label"></div>
+                  <div class="drawer-isa2-metric-label" x-text="isaV2ReferralCta.note"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="drawer-isa2-side">
+            <div class="drawer-isa2-sidelabel">Setup progress</div>
+            <div class="drawer-isa-progress-row">
+              <span class="drawer-isa-progressring" :style="'background: conic-gradient(var(--ai) 0% ' + Math.round(100 * isaV2SetupProgress.done / isaV2SetupProgress.total) + '%, var(--stroke) ' + Math.round(100 * isaV2SetupProgress.done / isaV2SetupProgress.total) + '% 100%)'">
+                <span class="drawer-isa-progressring-inner" x-text="isaV2SetupProgress.done + '/' + isaV2SetupProgress.total"></span>
+              </span>
+              <span class="drawer-isa-progress-label" x-text="isaV2SetupProgress.done + ' of ' + isaV2SetupProgress.total + ' configured'"></span>
+            </div>
+            <div class="drawer-isa-setup-list drawer-isa2-setup-list">
+              <template x-for="(step, idx) in isaV2SetupSteps" :key="idx">
+                <div class="drawer-isa-setup-row">
+                  <div class="drawer-isa-setup-body">
+                    <div class="drawer-isa-setup-title" x-text="step.title"></div>
+                    <div class="drawer-isa-setup-meta" x-text="step.meta"></div>
+                  </div>
+                  <span class="drawer-isa-setup-cta" x-text="step.cta"></span>
+                </div>
+              </template>
+            </div>
+
+            <div class="drawer-isa2-trigger">
+              <div class="drawer-isa2-trigger-title" x-text="isaV2Trigger.title"></div>
+              <div class="drawer-isa2-trigger-body" x-text="isaV2Trigger.body"></div>
+              <button type="button" class="job-btn filled-ai" x-text="isaV2Trigger.cta"></button>
+            </div>
+          </aside>
+
+        </div>
+      </section>
+    </div>
+
+    <!-- Body: ISA marketing placeholder (1c) — shown for accounts that haven't hired Gabbi
+         ISA yet, instead of either queue/dashboard view above. -->
+    <div class="drawer-body" x-show="activeAgent === 'isa' && isaVersion === 'marketing'"
+         x-init="setInterval(() => tickIsaMarketingCounters(), 1800)">
+      <section class="drawer-isa-market-pane" aria-label="Gabbi ISA marketing">
+        <div class="drawer-isa-market-card">
+          <div class="drawer-isa-market-eyebrow">Coming soon add-on</div>
+          <h1 class="drawer-isa-market-h1">Gabbi ISA</h1>
+          <p class="drawer-isa-market-body">Multiply the scale, impact, and leverage of your team with an AI that texts and manages thousands of leads on your behalf.</p>
+          <div class="drawer-isa-market-ctarow">
+            <button type="button" class="drawer-isa-market-cta">Add Agent</button>
+          </div>
+
+          <div class="drawer-isa-market-divider"></div>
+
+          <div class="drawer-isa-market-scene">
+            <div class="drawer-isa-market-video" @click="toggleIsaMarketVideo($event)"
+                 x-init="$el.querySelector('video').addEventListener('play', () => $el.classList.add('is-playing')); $el.querySelector('video').addEventListener('pause', () => $el.classList.remove('is-playing'))">
+              <video src="uploads/ISA-Chat.mp4" autoplay loop muted playsinline></video>
+              <div class="drawer-isa-market-video-overlay">
+                <div class="drawer-isa-market-playbtn"><i class="fa-solid fa-play"></i></div>
+                <span class="drawer-isa-market-video-label">Product demo — Qualifying a lead</span>
+              </div>
+            </div>
+            <div class="drawer-isa-market-scenetext">
+              <p class="drawer-isa-market-feature-title">Qualify and nurture leads</p>
+              <p class="drawer-isa-market-feature-body">Multiply the scale, impact, and leverage of your team with an AI that texts and manages thousands of leads in an instant on your behalf. Start conversations, qualify leads, and keep them engaged.</p>
+            </div>
+          </div>
+
+          <div class="drawer-isa-market-divider"></div>
+
+          <div class="drawer-isa-market-scene">
+            <div class="drawer-isa-market-scenetext">
+              <p class="drawer-isa-market-feature-title">Send targeted listings and market data</p>
+              <p class="drawer-isa-market-feature-body">Gabbi keeps searches and reports relevant to your leads by automatically updating their criteria and sending targeted listings.</p>
+            </div>
+            <div class="drawer-isa-market-video" @click="toggleIsaMarketVideo($event)"
+                 x-init="$el.querySelector('video').addEventListener('play', () => $el.classList.add('is-playing')); $el.querySelector('video').addEventListener('pause', () => $el.classList.remove('is-playing'))">
+              <video src="uploads/MR-and-LA (1).mp4" autoplay loop muted playsinline></video>
+              <div class="drawer-isa-market-video-overlay">
+                <div class="drawer-isa-market-playbtn"><i class="fa-solid fa-play"></i></div>
+                <span class="drawer-isa-market-video-label">Product demo — Market report &amp; listing alert</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="drawer-isa-market-divider"></div>
+
+          <div class="drawer-isa-market-eyebrow" style="margin-bottom:20px">Live activity</div>
+          <div class="drawer-isa-market-metrics">
+            <div class="drawer-isa-market-metric">
+              <div class="drawer-isa-market-metric-label">Currently messaging</div>
+              <div class="drawer-isa-market-metric-value" x-text="isaMarketingCounters.messaging.toLocaleString()"></div>
+            </div>
+            <div class="drawer-isa-market-metric">
+              <div class="drawer-isa-market-metric-label">Texts sent</div>
+              <div class="drawer-isa-market-metric-value" x-text="isaMarketingCounters.texts.toLocaleString()"></div>
+            </div>
+            <div class="drawer-isa-market-metric">
+              <div class="drawer-isa-market-metric-label">Listings recommended</div>
+              <div class="drawer-isa-market-metric-value" x-text="isaMarketingCounters.listings.toLocaleString()"></div>
+            </div>
+            <div class="drawer-isa-market-metric">
+              <div class="drawer-isa-market-metric-label">Reports sent</div>
+              <div class="drawer-isa-market-metric-value" x-text="isaMarketingCounters.reports.toLocaleString()"></div>
+            </div>
+            <div class="drawer-isa-market-metric">
+              <div class="drawer-isa-market-metric-label">Lender referrals sent</div>
+              <div class="drawer-isa-market-metric-value" x-text="isaMarketingCounters.lender.toLocaleString()"></div>
+            </div>
+            <div class="drawer-isa-market-metric">
+              <div class="drawer-isa-market-metric-label">App invites sent</div>
+              <div class="drawer-isa-market-metric-value" x-text="isaMarketingCounters.invites.toLocaleString()"></div>
+            </div>
+          </div>
+
+          <div class="drawer-isa-market-hr"></div>
+
+          <div class="drawer-isa-market-bigstats">
+            <div class="drawer-isa-market-bigstat">
+              <div class="drawer-isa-market-metric-label">Leads engaged</div>
+              <div class="drawer-isa-market-bigstat-value" x-text="isaMarketingCounters.engaged.toLocaleString()"></div>
+            </div>
+            <div class="drawer-isa-market-bigstat">
+              <div class="drawer-isa-market-metric-label">Leads qualified</div>
+              <div class="drawer-isa-market-bigstat-value" x-text="isaMarketingCounters.qualified.toLocaleString()"></div>
+            </div>
+          </div>
+
+          <div class="drawer-isa-market-divider"></div>
+
+          <div class="drawer-isa-market-scene">
+            <div class="drawer-isa-market-video" @click="toggleIsaMarketVideo($event)"
+                 x-init="$el.querySelector('video').addEventListener('play', () => $el.classList.add('is-playing')); $el.querySelector('video').addEventListener('pause', () => $el.classList.remove('is-playing'))">
+              <video src="uploads/Hot-Handoff.mp4" autoplay loop muted playsinline></video>
+              <div class="drawer-isa-market-video-overlay">
+                <div class="drawer-isa-market-playbtn"><i class="fa-solid fa-play"></i></div>
+                <span class="drawer-isa-market-video-label">Product demo — Hot handoff</span>
+              </div>
+            </div>
+            <div class="drawer-isa-market-scenetext">
+              <p class="drawer-isa-market-feature-title">Let you know when it's time to jump in</p>
+              <p class="drawer-isa-market-feature-body">When it's time to hand off, Gabbi gets you up to speed on the conversation and suggests next steps for turning a lead into a client.</p>
+            </div>
+          </div>
+
+          <div class="drawer-isa-market-divider"></div>
+
+          <div class="drawer-isa-market-price">
+            <div>
+              <div class="drawer-isa-market-price-label">Plan</div>
+              <div class="drawer-isa-market-price-num">$XXX<span>/mo</span></div>
+              <div class="drawer-isa-market-price-sub">Includes up to X,XXX AI-handled conversations</div>
+            </div>
+            <div class="drawer-isa-market-price-div"></div>
+            <div>
+              <div class="drawer-isa-market-price-label">Then</div>
+              <div class="drawer-isa-market-price-num">$X.XX<span>/conversation</span></div>
+              <div class="drawer-isa-market-price-sub">Usage-based billing once the plan limit is reached</div>
+            </div>
+          </div>
+
+          <div class="drawer-isa-market-ctarow">
+            <button type="button" class="drawer-isa-market-cta">Add Agent</button>
           </div>
         </div>
       </section>

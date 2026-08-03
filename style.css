@@ -1606,6 +1606,40 @@ button, input, select, textarea {
 .demo-link:hover { border-color: var(--ai); background: var(--ai-lighter); color: var(--ai-dark); }
 .demo-link i { color: var(--ai); font-size: 12px; width: 16px; text-align: center; flex-shrink: 0; }
 
+/* ---------- ISA take-over follow-up (opening script + call offer) ----------
+   Both reuse .drawer-agent-bubble above; these just add the script-specific quote
+   treatment and the call CTA/status row. */
+.drawer-script-bubble {
+  border-color: var(--drawer-selected-border);
+  background: var(--drawer-tint);
+}
+.drawer-script-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ai-dark);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.drawer-script-text {
+  font-style: italic;
+}
+.drawer-script-text::before { content: '“'; }
+.drawer-script-text::after { content: '”'; }
+.drawer-call-offer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer-call-offer-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ai-dark);
+}
+.drawer-call-offer-status i { color: var(--ai); }
+
 /* ============== Tool-call group (Claude-style: expanded while running, collapsed when done) ==============
    Inline-expand detail mode only — v1's floating-popover detail mode is out of scope. */
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -2594,6 +2628,954 @@ button, input, select, textarea {
   font-weight: 700;
   letter-spacing: .02em;
   cursor: pointer;
+}
+
+/* ---------- ISA agent view v2 (category queue + detail pane + overview) ----------
+   Ported from the "ISA Tab - IA Exploration" Claude Design doc, option 7a. The category
+   rail reuses .pipeline-* / .job-status-row wholesale (same dot-rail-with-chevron pattern
+   as the Coordinator's Jobs pipeline just above); per-category color is layered on via
+   [data-category], mirroring how .job-status-row.is-active[data-section="failed"] already
+   overrides the default purple for its own row. The detail cards reuse .job-card's action-
+   button trio (.job-btn filled-ai / outline-ai / plain-text tertiary). The Overview column
+   reuses .drawer-info-panel.is-docked wholesale (same panel the Coordinator tab's "Details"
+   sidebar uses), so only its section-specific innards below are new. */
+.drawer-isa-rail-divider {
+  height: 1px;
+  background: var(--stroke);
+  margin: 10px 0;
+}
+/* Need info / Discover are grouped like .pipeline-rows (same row/dot layout) but drop the
+   connecting .pipeline-line — they're not sequential stages, just two more list rows. */
+.drawer-isa-rail-secondary {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-left: 28px;
+}
+.job-status-row.is-active[data-category="needs-attention"] { background: #FAE6E6; }
+.job-status-row.is-active[data-category="needs-attention"] .row-dot { background: var(--critical); border-color: var(--critical); }
+.job-status-row.is-active[data-category="needs-attention"] .job-status-title { color: #A81E19; }
+.job-status-row.is-active[data-category="needs-attention"] .job-status-meta { color: #A81E19; opacity: 0.85; }
+.job-status-row.is-active[data-category="needs-attention"] .job-status-num { color: #A81E19; }
+.job-status-row.is-active[data-category="needs-attention"] .job-status-right i { color: #A81E19; opacity: 1; }
+
+.job-status-row.is-active[data-category="followup"] { background: #EAF0FE; }
+.job-status-row.is-active[data-category="followup"] .row-dot { background: #2454B2; border-color: #2454B2; }
+.job-status-row.is-active[data-category="followup"] .job-status-title { color: #2454B2; }
+.job-status-row.is-active[data-category="followup"] .job-status-meta { color: #2454B2; opacity: 0.85; }
+.job-status-row.is-active[data-category="followup"] .job-status-num { color: #2454B2; }
+.job-status-row.is-active[data-category="followup"] .job-status-right i { color: #2454B2; opacity: 1; }
+
+.job-status-row.is-active[data-category="need-info"] { background: var(--caution-light); }
+.job-status-row.is-active[data-category="need-info"] .row-dot { background: var(--caution); border-color: var(--caution); }
+.job-status-row.is-active[data-category="need-info"] .job-status-title { color: var(--caution-dark); }
+.job-status-row.is-active[data-category="need-info"] .job-status-meta { color: var(--caution-dark); opacity: 0.85; }
+.job-status-row.is-active[data-category="need-info"] .job-status-num { color: var(--caution-dark); }
+.job-status-row.is-active[data-category="need-info"] .job-status-right i { color: var(--caution-dark); opacity: 1; }
+
+.job-status-row.is-active[data-category="discover"] { background: var(--success-light); }
+.job-status-row.is-active[data-category="discover"] .row-dot { background: var(--success); border-color: var(--success); }
+.job-status-row.is-active[data-category="discover"] .job-status-title { color: var(--success-dark); }
+.job-status-row.is-active[data-category="discover"] .job-status-meta { color: var(--success-dark); opacity: 0.85; }
+.job-status-row.is-active[data-category="discover"] .job-status-num { color: var(--success-dark); }
+.job-status-row.is-active[data-category="discover"] .job-status-right i { color: var(--success-dark); opacity: 1; }
+
+.drawer-isa-detailpane {
+  overflow: hidden;
+}
+.drawer-isa-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.drawer-isa-detail-head .drawer-panel-toggle {
+  margin-top: 2px;
+}
+.drawer-isa-detail-headtext {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.drawer-isa-detail-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-isa-detail-subtitle {
+  font-size: 12.5px;
+  color: var(--text-light);
+}
+.drawer-isa-detail-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.drawer-isa-cardlist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.drawer-isa-card {
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+.drawer-isa-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+.drawer-isa-card-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-isa-card-headright {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.drawer-isa-card-time {
+  font-size: 11px;
+  color: var(--text-lightest);
+}
+.drawer-isa-card-headright i,
+.drawer-isa-card-head > .drawer-isa-card-time {
+  color: var(--text-light);
+}
+.drawer-isa-card-headright i { font-size: 12px; color: var(--text-light); }
+.drawer-isa-card-note {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.drawer-isa-card-expanded {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--drawer-tint, #F1F0F4);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.drawer-isa-card-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-lightest);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 4px;
+}
+.drawer-isa-card-text {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.drawer-isa-card-steps {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.drawer-isa-card-steps li {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.drawer-isa-card-actions {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--drawer-tint, #F1F0F4);
+}
+.drawer-isa-card-actions-question {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 10px;
+}
+.drawer-isa-card-actions-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.drawer-isa-card-tertiary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-light);
+  cursor: pointer;
+  margin-left: 4px;
+  padding: 0;
+}
+.drawer-isa-card-tertiary.has-icon {
+  color: var(--ai-dark);
+}
+.drawer-isa-gabbi-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+.drawer-isa-gabbi-avatar {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ai);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.drawer-isa-gabbi-body {
+  flex: 1;
+  min-width: 0;
+}
+.drawer-isa-gabbi-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-light);
+  margin-bottom: 6px;
+}
+.drawer-isa-gabbi-bubble {
+  display: inline-block;
+  background: var(--drawer-tint);
+  border: 1px solid var(--drawer-selected-border);
+  border-radius: 14px;
+  border-top-left-radius: 4px;
+  padding: 14px 16px;
+}
+.drawer-isa-gabbi-bubbletitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 4px;
+}
+.drawer-isa-gabbi-bubbletext {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.drawer-isa-gabbi-cta {
+  display: block;
+  margin-top: 12px;
+}
+.drawer-isa-rollupcard {
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.drawer-isa-rollup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--drawer-tint, #F1F0F4);
+}
+.drawer-isa-rollup-row:last-child { border-bottom: 0; }
+.drawer-isa-rollup-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-isa-rollup-note {
+  font-size: 11.5px;
+  color: var(--text-light);
+}
+.drawer-isa-rollup-count {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--caution-dark);
+}
+.drawer-isa-detail-more {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-lightest);
+  margin-top: 4px;
+  padding: 4px 0 2px;
+}
+
+/* Overview column — layered on top of the shared .drawer-info-panel.is-docked shell */
+.drawer-isa-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.drawer-isa-progressring {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.drawer-isa-progressring-inner {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.drawer-isa-progress-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-isa-setup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--stroke);
+}
+.drawer-isa-setup-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.drawer-isa-setup-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-isa-setup-meta {
+  font-size: 10.5px;
+  color: var(--text-light);
+  margin-top: 1px;
+}
+.drawer-isa-setup-cta {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ai);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.drawer-isa-scopetoggle {
+  display: flex;
+  background: var(--drawer-tint);
+  border-radius: 20px;
+  padding: 2px;
+}
+.drawer-isa-scopetoggle button {
+  border: 0;
+  background: transparent;
+  padding: 4px 10px;
+  border-radius: 18px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-light);
+  cursor: pointer;
+}
+.drawer-isa-scopetoggle button.is-active {
+  background: #fff;
+  color: var(--text-dark);
+  box-shadow: 0 1px 2px rgba(0,0,0,.1);
+}
+.drawer-isa-hourscard {
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  background: linear-gradient(120deg, #2454B2, var(--ai));
+  padding: 16px;
+}
+.drawer-isa-hours-label {
+  font-size: 11.5px;
+  color: rgba(255,255,255,.85);
+}
+.drawer-isa-hours-value {
+  font-size: 26px;
+  font-weight: 700;
+  color: #fff;
+  margin: 2px 0;
+}
+.drawer-isa-hours-unit {
+  font-size: 13px;
+  font-weight: 400;
+}
+.drawer-isa-hours-sub {
+  font-size: 11px;
+  color: rgba(255,255,255,.85);
+}
+.drawer-isa-statlist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.drawer-isa-statlist--dashed {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px dashed var(--stroke);
+}
+.drawer-isa-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.drawer-isa-stat-row span:first-child {
+  font-size: 11.5px;
+  color: var(--text);
+}
+.drawer-isa-stat-row span:last-child {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-isa-statlist-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-lightest);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin: 16px 0 8px;
+}
+.drawer-isa-seeall {
+  display: block;
+  margin-top: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ai);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* ---------- ISA agent view v3 (9a) — read-only activity dashboard ----------
+   Alternative to the v2 queue above, toggled via isaVersion. Single scrollable card
+   instead of the sidebar/chatpane/overview 3-pane shell; reuses .drawer-isa-progressring*
+   and .drawer-isa-setup-* from the v2 Overview column, and .job-btn for the trigger CTA. */
+.drawer-body--isa2 {
+  padding: 0 24px 24px;
+}
+.drawer-isa2-pane {
+  container-type: inline-size;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 0 32px rgba(0,0,0,.1);
+  padding: 24px 28px;
+  overflow-y: auto;
+}
+.drawer-isa2-columns {
+  display: flex;
+  gap: 24px;
+  align-items: stretch;
+}
+.drawer-isa2-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.drawer-isa2-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.drawer-isa2-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-isa2-scope-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--ai);
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ai-dark);
+}
+.drawer-isa2-scope-pill i { font-size: 10px; }
+.drawer-isa2-highlights {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.drawer-isa2-highlight {
+  min-width: 0;
+  border: 1.5px solid var(--ai);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.drawer-isa2-highlight-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.drawer-isa2-highlight-count {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-isa2-highlight-top i { color: var(--ai); font-size: 15px; }
+.drawer-isa2-highlight-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-top: 4px;
+  overflow-wrap: break-word;
+}
+.drawer-isa2-highlight-note {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-light);
+  margin-top: 2px;
+  overflow-wrap: break-word;
+}
+.drawer-isa2-reportcard {
+  flex: 1;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.drawer-isa2-hero {
+  padding: 24px;
+  background: linear-gradient(120deg, #2454B2, var(--ai));
+  text-align: center;
+}
+.drawer-isa2-hero-label {
+  font-size: 13px;
+  color: rgba(255,255,255,.85);
+}
+.drawer-isa2-hero-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #fff;
+  margin: 4px 0;
+}
+.drawer-isa2-hero-unit {
+  font-size: 16px;
+  font-weight: 400;
+}
+.drawer-isa2-hero-note {
+  font-size: 12.5px;
+  color: rgba(255,255,255,.85);
+}
+.drawer-isa2-leadsblock {
+  padding: 20px 24px;
+  text-align: center;
+  border-bottom: 1px solid var(--drawer-tint, #ECEBF1);
+}
+.drawer-isa2-leadsblock-count {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-isa2-leadsblock-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.drawer-isa2-leadsblock-note {
+  font-size: 11.5px;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+.drawer-isa2-leadsblock-sub {
+  font-size: 11px;
+  color: var(--text-lightest);
+  margin-top: 4px;
+}
+.drawer-isa2-sectionpill-row {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 4px;
+}
+.drawer-isa2-sectionpill-row--divider {
+  border-top: 1px solid var(--drawer-tint, #ECEBF1);
+  padding-top: 14px;
+  margin-top: 4px;
+}
+.drawer-isa2-sectionpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--stroke);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.drawer-isa2-metricgrid {
+  display: grid;
+  text-align: center;
+  padding: 10px 8px 20px;
+}
+.drawer-isa2-metric { min-width: 0; }
+.drawer-isa2-metricgrid--2col { grid-template-columns: 1fr 1fr; }
+.drawer-isa2-metricgrid--4col { grid-template-columns: repeat(4, 1fr); padding-top: 12px; padding-bottom: 8px; }
+.drawer-isa2-metricgrid--last { padding-top: 6px; }
+.drawer-isa2-metric-count {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.drawer-isa2-metric--sm .drawer-isa2-metric-count {
+  font-size: 17px;
+}
+.drawer-isa2-metric-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+.drawer-isa2-metric--sm .drawer-isa2-metric-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-light);
+}
+.drawer-isa2-metric-note {
+  font-size: 10.5px;
+  color: var(--text-light);
+  padding: 0 8px;
+  overflow-wrap: break-word;
+}
+.drawer-isa2-metric-link {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ai);
+  cursor: pointer;
+  margin-top: 6px;
+}
+.drawer-isa2-side {
+  width: 250px;
+  flex: none;
+  border-left: 1px solid var(--stroke);
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+}
+.drawer-isa2-sidelabel {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-lightest);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 8px;
+}
+.drawer-isa2-setup-list {
+  margin-top: 4px;
+}
+.drawer-isa2-trigger {
+  background: var(--drawer-tint);
+  border: 1px solid var(--drawer-selected-border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: auto;
+}
+.drawer-isa2-trigger-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 4px;
+}
+.drawer-isa2-trigger-body {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+.drawer-isa2-trigger .job-btn { font-size: 11.5px; padding: 8px 14px; height: auto; }
+
+/* Below this, the 4-up highlight grid and the main/sidebar columns no longer have room to
+   breathe (the drawer's own resize handle can drag it down to 480px total — see MIN_WIDTH
+   in app.js — well under what the 4-column layout needs). Collapse to something that still
+   reads at that floor instead of letting card text wrap letter-by-letter. Must come after
+   the base rules above: equal-specificity @container rules still lose a cascade tie to a
+   later unconditional rule, regardless of which one's condition is true. */
+@container (max-width: 640px) {
+  .drawer-isa2-columns { flex-direction: column; }
+  .drawer-isa2-highlights { grid-template-columns: repeat(2, 1fr); }
+  .drawer-isa2-metricgrid--4col { grid-template-columns: repeat(2, 1fr); }
+  .drawer-isa2-side {
+    width: auto;
+    border-left: none;
+    border-top: 1px solid var(--stroke);
+    padding-left: 0;
+    padding-top: 20px;
+  }
+  .drawer-isa2-trigger { margin-top: 20px; }
+}
+
+/* ---------- ISA marketing placeholder (1c) ----------
+   Ported from the "ISA Marketing Placeholder" Claude Design doc, option 1c. Deliberately
+   its own dark, premium-feeling palette (not the app's --ai/light-card tokens) — matches
+   the source mock, and mirrors how .drawer-body--ops is already its own bespoke treatment
+   rather than reusing generic drawer chrome. Full-bleed across the drawer body (no card
+   shell/rounding), per request — the dark background lives on the pane itself, not on an
+   inner boxed card. Videos autoplay/loop/muted; the source project's demo clips
+   (ISA-Chat.mp4, MR-and-LA (1).mp4, Hot-Handoff.mp4) need to exist under ./uploads/ for
+   playback — until then the .drawer-isa-market-video-overlay placeholder (play icon +
+   label) stays visible since no 'play' event ever fires to hide it. */
+.drawer-isa-market-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: linear-gradient(135deg, #181818 0%, #0d0d0d 55%, #191919 100%);
+}
+.drawer-isa-market-card {
+  container-type: inline-size;
+  padding: 48px 56px 56px;
+}
+.drawer-isa-market-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #A98BFA;
+  text-align: center;
+}
+.drawer-isa-market-h1 {
+  font-size: 38px;
+  font-weight: 700;
+  color: #F5F4F7;
+  text-align: center;
+  margin: 12px 0 0;
+}
+.drawer-isa-market-body {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #B7B4BE;
+  text-align: center;
+  max-width: 600px;
+  margin: 16px auto 0;
+}
+.drawer-isa-market-ctarow {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+.drawer-isa-market-cta {
+  background: rgba(255, 255, 255, 0.02);
+  color: #fff;
+  border: 1.5px solid #6E6578;
+  border-radius: 999px;
+  padding: 13px 34px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+.drawer-isa-market-cta:hover {
+  border-color: #A98BFA;
+  background: rgba(160, 120, 255, 0.08);
+}
+.drawer-isa-market-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+  margin: 32px 0;
+}
+.drawer-isa-market-scene {
+  display: flex;
+  gap: 36px;
+  align-items: center;
+}
+.drawer-isa-market-video {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  border: 1px solid rgba(160, 120, 255, 0.25);
+  box-shadow: 0 0 34px rgba(150, 110, 255, 0.14);
+  background: radial-gradient(circle at 30% 20%, rgba(160, 120, 255, 0.16), rgba(255, 255, 255, 0.02) 60%);
+  overflow: hidden;
+  cursor: pointer;
+}
+.drawer-isa-market-video video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.drawer-isa-market-video-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(10, 9, 12, 0.35);
+  transition: opacity 200ms ease;
+}
+.drawer-isa-market-video.is-playing .drawer-isa-market-video-overlay {
+  opacity: 0;
+  pointer-events: none;
+}
+.drawer-isa-market-playbtn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  color: #7532FA;
+  font-size: 16px;
+}
+.drawer-isa-market-video-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #fff;
+  text-align: center;
+  padding: 0 16px;
+}
+.drawer-isa-market-scenetext {
+  flex: 1;
+  min-width: 0;
+}
+.drawer-isa-market-feature-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #F5F4F7;
+  margin: 0 0 6px;
+}
+.drawer-isa-market-feature-body {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #B0AEB8;
+  margin: 0;
+}
+.drawer-isa-market-metrics {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.drawer-isa-market-metric {
+  flex: 1;
+  text-align: center;
+}
+.drawer-isa-market-metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8B8993;
+  margin-bottom: 6px;
+}
+.drawer-isa-market-metric-value {
+  font-size: 21px;
+  color: #F5F4F7;
+}
+.drawer-isa-market-hr {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 28px 0;
+}
+.drawer-isa-market-bigstats {
+  display: flex;
+  justify-content: center;
+  gap: 80px;
+}
+.drawer-isa-market-bigstat {
+  text-align: center;
+}
+.drawer-isa-market-bigstat .drawer-isa-market-metric-label {
+  margin-bottom: 8px;
+}
+.drawer-isa-market-bigstat-value {
+  font-size: 42px;
+  color: #F5F4F7;
+}
+.drawer-isa-market-price {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(160, 120, 255, 0.25);
+  border-radius: 16px;
+  padding: 26px 32px;
+}
+.drawer-isa-market-price-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #C9B6FA;
+}
+.drawer-isa-market-price-num {
+  font-size: 30px;
+  color: #F5F4F7;
+}
+.drawer-isa-market-price-num span {
+  font-size: 14px;
+  font-weight: 400;
+  color: #8B8993;
+}
+.drawer-isa-market-price-sub {
+  font-size: 12.5px;
+  color: #AFACB8;
+  margin-top: 4px;
+}
+.drawer-isa-market-price-div {
+  width: 1px;
+  height: 50px;
+  background: rgba(255, 255, 255, 0.1);
+}
+@container (max-width: 640px) {
+  .drawer-isa-market-scene {
+    flex-direction: column;
+  }
+  .drawer-isa-market-metrics {
+    flex-wrap: wrap;
+  }
+  .drawer-isa-market-metric {
+    flex: 1 1 30%;
+  }
+  .drawer-isa-market-bigstats {
+    gap: 40px;
+  }
+  .drawer-isa-market-price {
+    flex-direction: column;
+  }
+  .drawer-isa-market-price-div {
+    width: 100%;
+    height: 1px;
+  }
 }
 
 /* ---------- Marketing agent view (routine list + deliverable cards) ---------- */

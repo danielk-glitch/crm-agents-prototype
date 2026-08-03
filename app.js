@@ -137,12 +137,29 @@ function app() {
       if (wide === this.infoPanelWide) return;
       this.infoPanelWide = wide;
       this.infoPanelOpen = false; // avoid a stale-open popover reappearing after a dock/undock
+      this.isaOverviewOpen = false; // same reasoning, for the ISA queue's Overview column below
     },
     toggleInfoPanel() {
       if (this.infoPanelWide) {
         this.infoPanelCollapsed = false;
       } else {
         this.infoPanelOpen = !this.infoPanelOpen;
+      }
+    },
+
+    // ISA queue (7a) Overview column — same dock-vs-popover pattern as the Coordinator's
+    // Details panel above, reusing the same infoPanelWide width signal (one ResizeObserver
+    // on the drawer panel, shared breakpoint) with its own independent collapsed/open state.
+    isaOverviewCollapsed: false,
+    isaOverviewOpen: false,
+    get isaOverviewDocked() {
+      return this.infoPanelWide && !this.isaOverviewCollapsed;
+    },
+    toggleIsaOverview() {
+      if (this.infoPanelWide) {
+        this.isaOverviewCollapsed = false;
+      } else {
+        this.isaOverviewOpen = !this.isaOverviewOpen;
       }
     },
 
@@ -163,6 +180,15 @@ function app() {
     coordinatorPattern: 'combined', // 'separated' | 'combined'
     setCoordinatorPattern(pattern) {
       this.coordinatorPattern = pattern;
+    },
+
+    // ISA tab version opt-in — '7a' is the interactive category queue (rail + detail +
+    // overview). '9a' is an alternate read-only activity-dashboard treatment, ported from
+    // the "ISA Tab - IA Exploration" Claude Design doc's turn 9. Always starts on '7a' —
+    // not persisted across reloads, same reasoning as chromeStyle above.
+    isaVersion: '7a', // '7a' | '9a'
+    setIsaVersion(version) {
+      this.isaVersion = version;
     },
 
     // Opens the drawer. The touchpoint rests at translateX(0) (flush, right:0)
@@ -417,6 +443,245 @@ function app() {
     },
     get activeContact() {
       return this.contacts[this.selectedContactId] || null;
+    },
+
+    // ISA queue view — category rail (needs attention / warming up / follow up / need info /
+    // discover) + a detail pane whose contents change shape per category, + an always-on
+    // Overview column (setup checklist + report). Ported from the "ISA Tab - IA Exploration"
+    // Claude Design doc, option 7a.
+    isaSelectedCategory: 'needsAttention',
+    isaExpandedCard: null,
+    isaReportScope: 'team',
+
+    isaCategories: [
+      { id: 'needsAttention', dataCategory: 'needs-attention', label: 'Needs attention', sublabel: 'time-sensitive', count: 4 },
+      { id: 'warming', dataCategory: 'warming', label: 'Warming up', sublabel: 'worth a look', count: 20 },
+      { id: 'followup', dataCategory: 'followup', label: 'Follow up', sublabel: 'no contact logged', count: 7 },
+      { id: 'needInfo', dataCategory: 'need-info', label: 'Need info', sublabel: 'missing contact', count: 16 },
+      { id: 'discover', dataCategory: 'discover', label: 'Discover', sublabel: 'new segments', count: 3 },
+    ],
+
+    isaData: {
+      needsAttention: {
+        title: '4 leads need a human', subtitle: 'Time-sensitive, per-lead decisions', time: '18m ago',
+        moreLabel: '+ 1 more needing attention',
+        cards: [
+          { name: 'Diaz family', note: 'Asked a legal question about disclosures on 42 Ocean Dr.',
+            leadSummary: 'Buyer lead, pre-approved up to $850K, actively touring the Ocean Dr corridor. Assigned to Gabbi 12 days ago.',
+            conversationSummary: 'Gabbi answered 6 questions about the property and schedule. The lead just asked whether the seller is required to disclose a past roof repair — a legal/compliance question Gabbi won’t answer on its own.',
+            nextSteps: ['Confirm what needs to be disclosed for this property', 'Reply with a plain-language answer or loop in your broker', 'Let Gabbi know if it should keep the conversation warm meanwhile'],
+            openingScript: "Hi! This is Jessica — I saw your question about the roof disclosure on 42 Ocean Dr and wanted to jump in myself. Happy to walk you through exactly what the seller's required to disclose. Want to hop on a quick call, or would you rather I explain over text?" },
+          { name: '42 Ocean Dr showing', note: 'Booked for Sat 2pm — needs your calendar to confirm the slot.',
+            leadSummary: 'Buyer lead, first showing request from this lead. Assigned to Gabbi 2 days ago.',
+            conversationSummary: 'Gabbi proposed 3 time windows; the lead picked Saturday 2pm. Gabbi can’t see your calendar, so it can’t lock the slot in on its own.',
+            nextSteps: ['Check your calendar for Saturday 2pm', 'Confirm the slot or propose a different time', 'Gabbi will send the confirmation once you decide'],
+            openingScript: "Hi! This is Jessica — I'll be the one showing you 42 Ocean Dr. Saturday at 2pm works great on my end, so you're all set. Let me know if you have any questions before then!" },
+        ],
+        expandQuestion: 'Are you ready to take over this lead?',
+        expandPrimary: 'Yes, I’ll take over', expandSecondary: 'No, keep messaging',
+        expandTertiary: 'Chat about this lead', expandTertiaryIcon: true,
+      },
+      warming: {
+        title: '20 leads warming up', subtitle: 'Re-engaged or newly responsive — worth a look',
+        moreLabel: '+ 17 more warming leads', time: '2m ago',
+        cards: [
+          { name: 'Sarah Chen', note: 'Opened your last 3 texts and asked about financing.' },
+          { name: 'Marcus Ferreira', note: 'Replied twice today after two weeks quiet.' },
+        ],
+        primary: 'Take lead', hasSecondary: false, secondary: '', dismiss: 'Dismiss',
+      },
+      followup: {
+        title: '7 handed off, no contact yet', subtitle: 'Assigned to Gabbi but nothing logged so far',
+        moreLabel: '+ 5 more with no recorded contact', time: '3d idle',
+        cards: [
+          { name: 'Priya Nair', note: 'Assigned 3 days ago — no contact logged in the CRM yet.',
+            leadSummary: 'Seller lead, referred by a past client. Handed off to you 3 days ago after Gabbi qualified interest in listing this fall.',
+            conversationSummary: 'Gabbi has no record of a call, text, or note logged on this lead since handoff — it looks unworked, but that may just mean the interaction wasn’t logged.',
+            nextSteps: ['If you’ve already talked to Priya, log that interaction so Gabbi stops flagging it', 'If not, call now while it’s still warm', 'Dismiss if this one should stay in Gabbi’s hands a bit longer'] },
+          { name: 'Tom Alvarez', note: 'Assigned yesterday — no contact logged in the CRM yet.',
+            leadSummary: 'Buyer lead, pre-approval in progress. Handed off yesterday after Gabbi confirmed budget and timeline.',
+            conversationSummary: 'No call, text, or note has been logged since handoff. Gabbi paused outreach once it was assigned to you, so nothing further has happened on its end.',
+            nextSteps: ['Log the interaction if you’ve already reached out', 'Call now if you haven’t connected yet', 'Dismiss to leave this with Gabbi for now'] },
+        ],
+        expandQuestion: 'Has this lead actually been contacted?',
+        expandPrimary: 'Log an interaction', expandSecondary: 'Call now',
+        expandTertiary: 'Dismiss', expandTertiaryIcon: false,
+      },
+      needInfo: {
+        title: '16 missing contact info', subtitle: 'Missing or invalid contact details Gabbi can’t reach these leads with',
+        rollup: [
+          { count: 8, label: 'Invalid phone numbers', note: 'On file, but not reachable' },
+          { count: 12, label: 'Missing phone numbers', note: 'No phone on file at all' },
+          { count: 16, label: 'Missing email addresses', note: 'No email on file at all' },
+        ],
+        upsellTitle: 'I can find this info for you',
+        upsellBody: 'With a Lead Data subscription, I can search public records and MLS history to fill in missing or invalid phone numbers and emails automatically — no manual lookups.',
+        upsellCta: 'Learn more about a Lead Data subscription',
+      },
+      discover: {
+        title: '3 new suggested segments', subtitle: '142 leads across all 3 — not yet assigned', time: 'today',
+        moreLabel: 'Browse all segments / build a custom one',
+        cards: [
+          { name: 'Cold buyers, no contact 30+ days', note: '84 leads match this filter today.' },
+          { name: 'New Zillow leads, last 7 days', note: '31 leads, currently unassigned.' },
+        ],
+        primary: 'Assign all', hasSecondary: true, secondary: 'Auto-assign new matches', dismiss: 'Not now',
+      },
+    },
+
+    isaSetupSteps: [
+      { title: 'Set preferred lender', meta: 'Auto-refer leads with financing needs', cta: 'Connect' },
+      { title: 'Add service area', meta: 'Match leads to where you work', cta: 'Add' },
+      { title: 'Set notification preferences', meta: 'Never miss a handoff from Gabbi', cta: 'Set up' },
+      { title: 'Set hours of operation', meta: 'Control when Gabbi can text leads', cta: 'Set up' },
+    ],
+    isaSetupProgress: { done: 4, total: 6 },
+
+    isaReportData: {
+      me: { qualified: 3, engagements: 41, websiteVisits: 5, homeAppVisits: 22, hoursSaved: 22, textsSent: 412, listingsRecommended: 314, homeAppInvites: 96, scopeLabel: 'you' },
+      team: { qualified: 8, engagements: 166, websiteVisits: 14, homeAppVisits: 77, hoursSaved: 132, textsSent: 3089, listingsRecommended: 2355, homeAppInvites: 723, scopeLabel: 'your team' },
+    },
+
+    // ISA v2 (9a) — alternate read-only activity-dashboard view. Real Gabbi Messaging
+    // Activity numbers instead of the 7a queue's per-category rollups.
+    isaV2ScopeLabel: 'This Month',
+    isaV2Highlights: [
+      { count: 8, label: 'Qualified', note: 'Ready for a human touch.', icon: 'fa-bullseye' },
+      { count: 166, label: 'Engagements', note: 'Leads in text conversations.', icon: 'fa-comment-dots' },
+      { count: 14, label: 'Website Visits', note: 'Driven back to your site.', icon: 'fa-globe' },
+      { count: 79, label: 'Home App Visits', note: 'Connected to Brivity Home.', icon: 'fa-house-chimney' },
+    ],
+    isaV2Hero: {
+      label: 'This month, Gabbi has saved your team',
+      hours: 807,
+      note: "That's equivalent to one full-time assistant working for 5 months!",
+    },
+    isaV2Leads: {
+      count: 5960,
+      label: 'AI-Assisted Leads',
+      addedNote: '535 added this month',
+      sub: 'Everyone Gabbi is messaging, monitoring, or analyzing for your team.',
+    },
+    isaV2Messaging: [
+      { count: 1113, label: 'Leads Texted', note: 'Gabbi has reached out via text.' },
+      { count: 3089, label: 'Texts Composed & Sent', note: 'Tailored to each lead’s status.' },
+    ],
+    isaV2Nurture: [
+      { count: 2357, label: 'Listings Recommended' },
+      { count: 8, label: 'Listing Alert Updates' },
+      { count: 2, label: 'Market Reports Created' },
+      { count: 0, label: 'Blog Posts Shared' },
+    ],
+    isaV2HomeAppInvites: { count: 726, label: 'Brivity Home App Invites' },
+    isaV2ReferralCta: { label: 'Enable Referrals', note: 'Envoy Mortgage Referrals' },
+    isaV2SetupSteps: [
+      { title: 'Set preferred lender', meta: 'Auto-refer financing leads', cta: 'Connect' },
+      { title: 'Add service area', meta: 'Match leads to where you work', cta: 'Add' },
+      { title: 'Set hours of operation', meta: 'Control when Gabbi can text', cta: 'Set up' },
+    ],
+    isaV2SetupProgress: { done: 4, total: 6 },
+    isaV2Trigger: {
+      title: 'Auto-assign new leads to Gabbi',
+      body: 'Set up a trigger so new leads route straight to Gabbi ISA — no manual assignment.',
+      cta: 'Set up trigger',
+    },
+
+    // ISA marketing placeholder (1c) — shown instead of the queue/dashboard for accounts
+    // that haven't hired Gabbi ISA yet. Ported from the "ISA Marketing Placeholder" Claude
+    // Design doc, option 1c: hero, three alternating proof scenes, a live-activity ticker,
+    // and a usage-based pricing block.
+    isaMarketingCounters: { messaging: 863, texts: 162088, listings: 340, reports: 108, lender: 39, invites: 94, engaged: 244, qualified: 67 },
+    tickIsaMarketingCounters() {
+      const c = this.isaMarketingCounters;
+      c.messaging = Math.max(0, c.messaging + Math.floor(Math.random() * 3) - 1);
+      c.texts += Math.floor(Math.random() * 30 + 8);
+      if (Math.random() < 0.5) c.listings += 1;
+      if (Math.random() < 0.3) c.reports += 1;
+      if (Math.random() < 0.15) c.lender += 1;
+      if (Math.random() < 0.25) c.invites += 1;
+      if (Math.random() < 0.4) c.engaged += 1;
+      if (Math.random() < 0.15) c.qualified += 1;
+    },
+    // Videos autoplay muted/looped; click toggles play/pause, same as the source design's
+    // playInContainer. The overlay's play button + label fade in/out via the .is-playing
+    // class the x-init play/pause listeners toggle on the wrapper.
+    toggleIsaMarketVideo(event) {
+      const wrap = event.currentTarget;
+      const video = wrap.querySelector('video');
+      if (!video) return;
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+    },
+
+    get isaDetail() {
+      return this.isaData[this.isaSelectedCategory];
+    },
+    get isaIsExpandable() {
+      return this.isaSelectedCategory === 'needsAttention' || this.isaSelectedCategory === 'followup';
+    },
+    get isaIsNeedInfo() {
+      return this.isaSelectedCategory === 'needInfo';
+    },
+    get isaIsOtherCategory() {
+      return !this.isaIsExpandable && !this.isaIsNeedInfo;
+    },
+    get isaReportStats() {
+      return this.isaReportData[this.isaReportScope];
+    },
+
+    selectIsaCategory(id) {
+      this.isaSelectedCategory = id;
+      this.isaExpandedCard = null;
+    },
+    toggleIsaCard(key) {
+      this.isaExpandedCard = this.isaExpandedCard === key ? null : key;
+    },
+    setIsaReportScope(scope) {
+      this.isaReportScope = scope;
+    },
+    // "Chat about this lead" from a queue card — separate from the legacy openLeadChat()
+    // above since queue cards aren't backed by a `contacts` entry, just a name/note.
+    openIsaLeadChat(name) {
+      const id = `lead-${name}`;
+      if (!this.chats[id]) {
+        this.chats[id] = {
+          name: `Chat about ${name}`,
+          role: 'isa',
+          actions: [],
+          messages: [
+            { type: 'user', text: `Can you help me with ${name}?` },
+            { type: 'ai', text: `Sure — I have the full text history with ${name} pulled up. What would you like to do?` },
+          ],
+        };
+      }
+      this.selectedChatId = id;
+      this.sidebarTab = 'chats';
+      this.activeAgent = 'coordinator';
+    },
+
+    // "Yes, I'll take over" on a Needs Attention card — starts a coordinator chat, hands
+    // over a suggested opening script for the lead, and offers to start a call.
+    takeOverIsaLead(card) {
+      const id = `lead-${card.name}`;
+      this.chats[id] = {
+        name: `Chat about ${card.name}`,
+        role: 'isa',
+        actions: [],
+        messages: [
+          { type: 'user', text: `I'm taking over ${card.name}.` },
+          { type: 'ai', text: `You've got it — I'll step back from messaging ${card.name}. Here's a suggested opening text to pick things up:` },
+          { type: 'script', label: 'Suggested opening text', text: card.openingScript },
+          { type: 'call-offer', leadName: card.name, text: `Want me to start a call with ${card.name} instead?` },
+        ],
+      };
+      this.selectedChatId = id;
+      this.sidebarTab = 'chats';
+      this.activeAgent = 'coordinator';
+    },
+    startIsaCall(idx) {
+      const chat = this.activeChat;
+      if (!chat) return;
+      chat.messages[idx]._calling = true;
     },
 
     // Marketing view — a routine/trigger list + the deliverable-card bundle each routine
