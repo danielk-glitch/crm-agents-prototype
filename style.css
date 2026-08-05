@@ -944,6 +944,14 @@ button, input, select, textarea {
   padding: 6px 11px 8px;
 }
 @keyframes job-card-spin { to { transform: rotate(360deg); } }
+
+/* Badge content swap (e.g. "Decision Needed" → "Resolved") — crossfade via a brief
+   opacity dip on the tag while JS swaps the icon + text underneath. Matches
+   gabbi-drawer.js's runConfirmSend flow. */
+.job-card-tag {
+  transition: opacity .18s ease, background .25s ease, color .25s ease, border-color .25s ease;
+}
+.job-card-tag.is-changing { opacity: 0; }
 .job-card-headline {
   flex: 1;
   min-width: 0;
@@ -999,12 +1007,66 @@ button, input, select, textarea {
   cursor: pointer;
   transition: background .15s ease, color .15s ease, border-color .15s ease;
 }
-.job-btn.filled-ai { background: var(--ai-dark); color: #fff; }
+.job-btn.filled-ai {
+  background: var(--ai-dark);
+  color: #fff;
+  transition: background .25s ease, color .25s ease, border-color .25s ease, width .25s ease;
+}
 .job-btn.filled-ai:hover { background: var(--ai-darker); }
 .job-btn.outline-ai { background: var(--primary); color: var(--ai-dark); border: 1px solid var(--ai); }
 .job-btn.outline-ai:hover { background: var(--ai-lighter); }
 .job-btn.subtle { background: var(--accent-dark, #F5F5F5); color: var(--text); }
 .job-btn.subtle:hover { background: var(--stroke); }
+
+/* Disabled "Send Answer" — light purple wash, dimmed, no-pointer cursor */
+.job-btn.filled-ai:disabled,
+.job-btn.filled-ai[disabled] {
+  background: #ECE6FA;
+  color: #fff;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+.job-btn.filled-ai:disabled:hover { background: #ECE6FA; }
+
+/* ----- Confirm flow: loading spinner → white checkmark, in-place inside the primary
+   button. Timings/easing match gabbi-drawer.js's runConfirmSend. ----- */
+.job-btn-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.45);
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes btn-check-pop {
+  0%   { transform: scale(0.4); opacity: 0; }
+  60%  {                        opacity: 1; }
+  100% { transform: scale(1);   opacity: 1; }
+}
+.job-btn-resolved {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  animation: btn-check-pop .32s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.job-btn-resolved i { font-size: 14px; }
+.job-btn-resolved .resolved-label { font-size: 14px; font-weight: 600; line-height: 20px; }
+.job-btn.filled-ai.is-confirmed,
+.job-btn.filled-ai.is-confirmed:hover {
+  background: #fff;
+  color: var(--ai-dark);
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Sibling actions (e.g. "Allow Once" / "Deny" next to the button that was clicked) dim
+   out once a decision is in flight, so the eye lands on the one resolving button. */
+.job-card-actions.is-resolved .job-btn:not(.is-confirmed) {
+  opacity: 0.4;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
 
 /* Decision options — ported from .job-card-options / .option-pill */
 .job-card-options {
@@ -1059,6 +1121,37 @@ button, input, select, textarea {
   background: #F9F7FD;
   border: 1.5px solid #8E57FA;
   box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.14);
+}
+
+/* Confirmation fades on the option rows — the chosen answer stays at full opacity,
+   everything else drops to 50% so the eye lands on what was picked. */
+.job-card-options.is-confirmed .option-pill,
+.job-card-options.is-confirmed .option-write-in {
+  transition: opacity .28s ease;
+  pointer-events: none;
+}
+.job-card-options.is-confirmed .option-pill:not(.is-selected),
+.job-card-options.is-confirmed .option-write-in:not(.is-active) {
+  opacity: 0.5;
+}
+
+/* Slide-out phase: card translates right + fades. .job-card already has overflow:hidden
+   so the collapse phase below can clip clean. */
+.job-card.is-leaving {
+  transform: translateX(40px);
+  opacity: 0;
+  transition: transform .35s ease, opacity .35s ease;
+}
+/* Collapse phase: vertical space animates to zero so cards below flow up. The negative
+   margin-bottom cancels the parent .job-section's 16px flex gap. */
+.job-card.is-collapsing {
+  transition: max-height .3s ease, margin .3s ease, padding .3s ease, border-width .3s ease;
+  max-height: 0 !important;
+  margin-bottom: -16px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-top-width: 0 !important;
+  border-bottom-width: 0 !important;
 }
 
 /* Lead artifact — hand-authored to match the Figma "Permission Needed" card (avatar +

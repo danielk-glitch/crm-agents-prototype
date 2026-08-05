@@ -1577,3 +1577,166 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }, true);
 });
+
+/* ---------- "Needs Input" job-card confirmations ----------
+   Same interaction as shared/gabbi-drawer.js's runConfirmSend: clicking any non-Skip
+   action button on a needs-input job card (Decision Needed / Permission Needed /
+   Approval Needed) locks the button, shows a brief spinner, pops a "Resolved" state
+   on both the tag and the clicked button (dimming everything else that didn't get
+   picked), then slides the whole card out and collapses it. Wired here rather than
+   through Alpine's app() because these cards are static markup, shared verbatim
+   across index.html and every settings-*.html page via this one script include. */
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.job-card').forEach(card => {
+    const tag = card.querySelector('.job-card-tag');
+    if (!tag || !tag.classList.contains('needs-input')) return;
+
+    const actionsContainer = card.querySelector('.job-card-actions');
+    if (!actionsContainer) return;
+    const optionsContainer = card.querySelector('.job-card-options');
+
+    if (optionsContainer) wireJobCardOptions(card, optionsContainer, actionsContainer);
+
+    Array.from(actionsContainer.querySelectorAll('.job-btn')).forEach(btn => {
+      // "Skip" means "ask me later", not a decision — dismiss immediately, no confirm flow.
+      if (btn.textContent.trim() === 'Skip') {
+        btn.addEventListener('click', () => slideOutJobCard(card));
+        return;
+      }
+      btn.addEventListener('click', () => {
+        if (btn.disabled || actionsContainer.classList.contains('is-resolved')) return;
+        runConfirmSend(card, btn, actionsContainer);
+      });
+    });
+  });
+
+  // Wires the pill/write-in picker on Follow-Up-style needs-input cards (e.g. "Which
+  // subject line should I use?"): injects the trailing check icon, toggles .is-selected
+  // / .is-active, and gates the primary Send button on having an answer.
+  function wireJobCardOptions(card, optionsContainer, actionsContainer) {
+    const sendBtn = actionsContainer.querySelector('.job-btn.filled-ai');
+    const pills = Array.from(optionsContainer.querySelectorAll('.option-pill'));
+    const writeInWrap = optionsContainer.querySelector('.option-write-in-wrap');
+    const writeIn = optionsContainer.querySelector('.option-write-in');
+    let selectedPill = null;
+
+    pills.forEach(pill => {
+      if (!pill.querySelector('.option-check')) {
+        const check = document.createElement('span');
+        check.className = 'option-check';
+        check.innerHTML = '<i class="fa-solid fa-check"></i>';
+        pill.appendChild(check);
+      }
+      pill.addEventListener('click', () => selectPill(pill));
+    });
+    if (writeInWrap && !writeInWrap.querySelector('.option-check')) {
+      const check = document.createElement('span');
+      check.className = 'option-check';
+      check.innerHTML = '<i class="fa-solid fa-check"></i>';
+      writeInWrap.appendChild(check);
+    }
+
+    function selectPill(pill) {
+      pills.forEach(p => p.classList.toggle('is-selected', p === pill));
+      selectedPill = pill;
+      if (writeIn) {
+        writeIn.value = '';
+        writeIn.classList.remove('is-active');
+      }
+      updateSend();
+    }
+
+    function onWriteInChange() {
+      if (!writeIn) return;
+      if (writeIn.value.trim()) {
+        pills.forEach(p => p.classList.remove('is-selected'));
+        selectedPill = null;
+        writeIn.classList.add('is-active');
+      } else {
+        writeIn.classList.remove('is-active');
+      }
+      updateSend();
+    }
+
+    function updateSend() {
+      if (!sendBtn) return;
+      sendBtn.disabled = !(selectedPill || (writeIn && writeIn.value.trim()));
+    }
+
+    if (writeIn) {
+      writeIn.addEventListener('input', onWriteInChange);
+      writeIn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && writeIn.value.trim() && !sendBtn.disabled) {
+          e.preventDefault();
+          sendBtn.click();
+        }
+      });
+    }
+
+    updateSend(); // starts disabled — nothing picked yet
+  }
+
+  // Unified confirm flow shared by every needs-input card flavor. After a brief loading
+  // spinner, runs three transitions in parallel — tag crossfades to "Resolved" + check,
+  // the clicked button morphs into a 120px white pill with the same check + label, and
+  // any sibling buttons / unselected options dim out — then the card slides away.
+  async function runConfirmSend(card, btn, actionsContainer) {
+    const origWidth = btn.offsetWidth;
+    btn.style.width = origWidth + 'px';
+    Array.from(actionsContainer.querySelectorAll('.job-btn')).forEach(b => { b.disabled = true; });
+    actionsContainer.classList.add('is-resolved');
+
+    // (1) Loading — spinner replaces button label in place
+    btn.innerHTML = '<span class="job-btn-spinner"></span>';
+    await delay(700);
+
+    // (2) Resolved state
+    transitionTagToResolved(card.querySelector('.job-card-tag'));
+
+    btn.style.width = '120px';
+    btn.innerHTML =
+      '<span class="job-btn-resolved">' +
+        '<i class="fa-solid fa-check"></i>' +
+        '<span class="resolved-label">Resolved</span>' +
+      '</span>';
+    btn.classList.add('is-confirmed');
+
+    const optionsContainer = card.querySelector('.job-card-options');
+    if (optionsContainer) {
+      optionsContainer.classList.add('is-confirmed');
+      const writeIn = optionsContainer.querySelector('.option-write-in');
+      if (writeIn) {
+        writeIn.disabled = true;
+        writeIn.blur();
+      }
+    }
+
+    await delay(750);
+
+    // (3) Slide out + collapse so cards below flow up
+    slideOutJobCard(card);
+  }
+
+  // Crossfades the top status badge (e.g. "Decision Needed") into the "Resolved" + check
+  // chip via a brief opacity dip so the content swap doesn't snap.
+  async function transitionTagToResolved(tag) {
+    if (!tag) return;
+    tag.classList.add('is-changing');
+    await delay(180);
+    tag.innerHTML = '<i class="fa-solid fa-check"></i><span>Resolved</span>';
+    tag.classList.remove('is-changing');
+  }
+
+  function slideOutJobCard(card) {
+    // Phase 1: slide right + fade
+    card.classList.add('is-leaving');
+    setTimeout(() => {
+      // Phase 2: lock in the current height so max-height has a starting point to
+      // animate from, then collapse it to 0.
+      card.style.maxHeight = card.offsetHeight + 'px';
+      void card.offsetHeight; // force reflow
+      card.classList.add('is-collapsing');
+      setTimeout(() => card.remove(), 320);
+    }, 360);
+  }
+});
