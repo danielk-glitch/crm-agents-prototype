@@ -117,6 +117,8 @@ function app() {
     touchpointFlattening: false, // true only mid-flatten, so the touchpoint stays visible/animating past drawerOpen flipping true
     _touchpointRestBox: null, // pre-flatten box, captured in openDrawer, so closeDrawer can retarget back to it if interrupted mid-flatten
     sidebarTab: 'chats', // 'jobs' | 'chats'
+    chatView: 'all', // 'all' | 'automations' — focused collection inside the Chats tab
+    _chatBeforeAutomations: null,
     sidebarCollapsed: false,
     selectedChatId: null, // starts on the "new chat" empty state
     prefersReducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -127,6 +129,7 @@ function app() {
     // Width is tracked off the drawer panel's own size (see the ResizeObserver in
     // index.html), not the viewport's, since the drawer is user-resizable.
     infoPanelWide: false,
+    runThreadWide: false,
     infoPanelCollapsed: false, // docked panel was explicitly collapsed back to a trigger button
     infoPanelOpen: false, // popover open state, only meaningful while not docked
     get infoPanelDocked() {
@@ -134,9 +137,30 @@ function app() {
     },
     syncInfoPanelWidth(width) {
       const wide = width >= 1200;
-      if (wide === this.infoPanelWide) return;
-      this.infoPanelWide = wide;
-      this.infoPanelOpen = false; // avoid a stale-open popover reappearing after a dock/undock
+      const runWide = width >= 1100;
+      const runLayoutChanged = runWide !== this.runThreadWide;
+      if (wide !== this.infoPanelWide) {
+        this.infoPanelWide = wide;
+        this.infoPanelOpen = false; // avoid a stale-open popover reappearing after a dock/undock
+      }
+      if (!runLayoutChanged) return;
+
+      const focusWasInRunThread = this.runThreadOpen
+        && document.activeElement
+        && document.activeElement.closest('[data-run-thread-surface]');
+      const focusWasInComposer = focusWasInRunThread
+        && document.activeElement.matches('textarea');
+      this.runThreadWide = runWide;
+      if (this.automationTreatment === 'v3' && this.runThreadOpen) {
+        this.$nextTick(() => {
+          this.autoGrow(this.activeRunThreadTextarea());
+          if (focusWasInComposer) {
+            this.activeRunThreadTextarea()?.focus({ preventScroll: true });
+          } else if (focusWasInRunThread) {
+            this.activeRunThreadCloseControl()?.focus({ preventScroll: true });
+          }
+        });
+      }
     },
     toggleInfoPanel() {
       if (this.infoPanelWide) {
@@ -163,6 +187,211 @@ function app() {
     coordinatorPattern: 'combined', // 'separated' | 'combined'
     setCoordinatorPattern(pattern) {
       this.coordinatorPattern = pattern;
+    },
+
+    // Automation exploration toggle. V1 keeps the full run output inline.
+    // V2 keeps one chronological automation chat, with each run represented
+    // by an AI-authored message that opens a stacked child thread. V3 keeps
+    // that model but adapts the child thread like Slack: a third column when
+    // the drawer is wide, or a parent-chat takeover when it is narrow.
+    automationTreatment: 'v1', // 'v1' | 'v2' | 'v3'
+    automationSidebarDisplay: 'card', // 'card' | 'accordion'
+    automationAccordionOpen: true,
+    activeRunId: null,
+    runThreadOpen: false,
+    runThreadSkipMotion: false,
+    runThreadDraft: '',
+    runThreadDrafts: {},
+    _runThreadCloseTimer: null,
+    _runThreadSendTimers: {},
+    _routineSendTimer: null,
+    get activeRun() {
+      if (!this.activeChat || !Array.isArray(this.activeChat.runs)) return null;
+      return this.activeChat.runs.find(run => run.id === this.activeRunId) || null;
+    },
+    get runThreadInThirdColumn() {
+      return this.automationTreatment === 'v3' && this.runThreadWide;
+    },
+    get runThreadTakesOverMain() {
+      return this.automationTreatment === 'v3' && this.runThreadOpen && !this.runThreadWide;
+    },
+    get runThreadStacksOverMain() {
+      return this.automationTreatment === 'v2' && this.runThreadOpen;
+    },
+    activeRunThreadMessages() {
+      return this.runThreadInThirdColumn
+        ? this.$refs.runThreadMessagesWide
+        : this.$refs.runThreadMessagesNarrow;
+    },
+    activeRunThreadTextarea() {
+      return this.runThreadInThirdColumn
+        ? this.$refs.runThreadTextareaWide
+        : this.$refs.runThreadTextareaNarrow;
+    },
+    activeRunThreadCloseControl() {
+      if (this.runThreadInThirdColumn) return this.$refs.runThreadCloseWide;
+      if (this.automationTreatment === 'v3') return this.$refs.runThreadBack;
+      return this.$refs.runThreadCloseNarrow;
+    },
+    automationUsesRunThreads(chat) {
+      return Boolean(chat && typeof chat.trigger === 'string' && chat.trigger.startsWith('Recurring'));
+    },
+    automationTimeline(chat) {
+      if (!chat) return [];
+      if (Array.isArray(chat.timeline)) return chat.timeline;
+
+      // One-time and event-triggered work resolves directly in the parent chat.
+      // Only recurring schedules create a separate conversation for each run.
+      if (!this.automationUsesRunThreads(chat)) {
+        chat.timeline = Array.isArray(chat.messages)
+          ? chat.messages.filter(message => message.type !== 'run-divider')
+          : [];
+        return chat.timeline;
+      }
+
+      const routine = Array.isArray(chat.routineMessages) ? chat.routineMessages : [];
+      const setup = routine.slice(0, 2);
+      const updates = routine.slice(2);
+      const runs = Array.isArray(chat.runs)
+        ? [...chat.runs].reverse().map(run => ({ type: 'run', run }))
+        : [];
+      const latestRunIndex = updates.length > 0 && runs.length > 0 ? runs.length - 1 : runs.length;
+
+      chat.timeline = [
+        ...setup,
+        ...runs.slice(0, latestRunIndex),
+        ...updates,
+        ...runs.slice(latestRunIndex),
+      ];
+      return chat.timeline;
+    },
+    setAutomationTreatment(treatment) {
+      if (!['v1', 'v2', 'v3'].includes(treatment) || treatment === this.automationTreatment) return;
+      this.closeRunThread(true, false);
+      this.automationTreatment = treatment;
+      this.$nextTick(() => {
+        if (treatment === 'v2' || treatment === 'v3') {
+          this.automationTimeline(this.activeChat);
+          this.scrollAutomationTimelineToBottom();
+        } else {
+          this.scrollThreadToBottom();
+        }
+      });
+    },
+    setAutomationSidebarDisplay(display) {
+      if (!['card', 'accordion'].includes(display) || display === this.automationSidebarDisplay) return;
+      this.automationSidebarDisplay = display;
+      if (display === 'accordion' && this.chatView === 'automations') this.closeAutomations();
+    },
+    openRunThread(id) {
+      if (!this.activeChat || !Array.isArray(this.activeChat.runs)) return;
+      const run = this.activeChat.runs.find(item => item.id === id);
+      if (!run) return;
+      if (this.activeRunId && this.runThreadDraft.trim()) {
+        this.runThreadDrafts[this.activeRunId] = this.runThreadDraft;
+      }
+      if (this._runThreadCloseTimer) {
+        clearTimeout(this._runThreadCloseTimer);
+        this._runThreadCloseTimer = null;
+      }
+      this.activeRunId = id;
+      this.runThreadDraft = this.runThreadDrafts[id] || '';
+      this.runThreadSkipMotion = false;
+      this.runThreadOpen = true;
+      this.$nextTick(() => {
+        const messages = this.activeRunThreadMessages();
+        if (messages) messages.scrollTop = 0;
+        this.autoGrow(this.activeRunThreadTextarea());
+        this.activeRunThreadCloseControl()?.focus({ preventScroll: true });
+      });
+    },
+    closeRunThread(skipMotion = false, restoreFocus = true) {
+      if (!this.runThreadOpen && !this.activeRunId) return;
+      if (this._runThreadCloseTimer) clearTimeout(this._runThreadCloseTimer);
+      const closingRunId = this.activeRunId;
+      if (closingRunId && this.runThreadDraft.trim()) {
+        this.runThreadDrafts[closingRunId] = this.runThreadDraft;
+      } else if (closingRunId) {
+        delete this.runThreadDrafts[closingRunId];
+      }
+      this.runThreadSkipMotion = skipMotion;
+      this.runThreadOpen = false;
+      this.runThreadDraft = '';
+      if (restoreFocus && closingRunId) {
+        this.$nextTick(() => {
+          const sourceCard = document.querySelector(`[data-run-id="${closingRunId}"]`);
+          if (sourceCard) sourceCard.focus({ preventScroll: true });
+        });
+      }
+      if (skipMotion) {
+        this.activeRunId = null;
+        this.$nextTick(() => { this.runThreadSkipMotion = false; });
+      } else {
+        this._runThreadCloseTimer = setTimeout(() => {
+          if (!this.runThreadOpen && this.activeRunId === closingRunId) this.activeRunId = null;
+          this._runThreadCloseTimer = null;
+        }, 200);
+      }
+    },
+    scrollRunThreadToBottom() {
+      const el = this.activeRunThreadMessages();
+      if (el) el.scrollTop = el.scrollHeight;
+    },
+    persistRunThreadDraft() {
+      if (!this.activeRunId) return;
+      if (this.runThreadDraft.trim()) {
+        this.runThreadDrafts[this.activeRunId] = this.runThreadDraft;
+      } else {
+        delete this.runThreadDrafts[this.activeRunId];
+      }
+    },
+    runThreadMessageCount(run) {
+      return run && Array.isArray(run.messages)
+        ? run.messages.filter(message => message.type === 'user' || message.type === 'ai').length
+        : 0;
+    },
+    runThreadMessageLabel(run) {
+      const count = this.runThreadMessageCount(run);
+      return `${count} ${count === 1 ? 'message' : 'messages'}`;
+    },
+    runThreadReplyFromPrompt(text, run) {
+      const question = /^(what|why|how|when|where|which|who|is|are|can|could|does|do|will)\b/i.test(text) || text.endsWith('?');
+      if (question) {
+        return `For this run, ${run.detail.toLowerCase()}. This conversation stays attached to ${run.label} and will not change future runs.`;
+      }
+      return `Done for ${run.label}. I kept that adjustment inside this run thread; the automation routine and future runs are unchanged.`;
+    },
+    sendRunThreadMessage() {
+      const run = this.activeRun;
+      const text = this.runThreadDraft.trim();
+      if (!run || !text || run.pendingReply) return;
+      const pendingId = `run-reply-${Date.now()}`;
+      run.messages.push({ type: 'user', text });
+      run.messages.push({ type: 'loading', id: pendingId, label: 'Working in this run…' });
+      run.pendingReply = true;
+      this.runThreadDraft = '';
+      delete this.runThreadDrafts[run.id];
+      this.$nextTick(() => {
+        this.autoGrow(this.activeRunThreadTextarea());
+        this.scrollRunThreadToBottom();
+      });
+
+      this._runThreadSendTimers[run.id] = setTimeout(() => {
+        const pendingIdx = run.messages.findIndex(message => message.id === pendingId);
+        const reply = { type: 'ai', text: this.runThreadReplyFromPrompt(text, run) };
+        if (pendingIdx >= 0) run.messages.splice(pendingIdx, 1, reply);
+        else run.messages.push(reply);
+        run.pendingReply = false;
+        delete this._runThreadSendTimers[run.id];
+        if (this.activeRun === run && this.runThreadOpen) {
+          this.$nextTick(() => this.scrollRunThreadToBottom());
+        }
+      }, 520);
+    },
+    handleRunThreadEnter(event) {
+      if (event.shiftKey) return;
+      event.preventDefault();
+      this.sendRunThreadMessage();
     },
 
     // Opens the drawer. The touchpoint rests at translateX(0) (flush, right:0)
@@ -272,6 +501,7 @@ function app() {
     // panel's own closing transform, the edge-tracking math holds in reverse
     // too (see openDrawer's comment).
     closeDrawer() {
+      this.closeRunThread(true, false);
       const touchpoint = this.$refs.touchpoint;
       if (!this.touchpointFlattening || !touchpoint || !this._touchpointRestBox) {
         this.drawerOpen = false;
@@ -619,6 +849,93 @@ function app() {
       'pin-1', 'pin-2', 'pin-3',
       'all-1', 'all-2', 'all-3', 'all-4', 'all-5', 'all-6', 'all-7', 'all-8', 'all-9', 'all-10', 'all-11',
     ],
+    automationIds: [
+      'automation-daily-leads',
+      'automation-weekly-pipeline',
+      'automation-new-listing',
+      'automation-price-drop',
+      'automation-anniversary',
+    ],
+    automations: {
+      'automation-daily-leads': {
+        title: 'Daily lead follow-up',
+        schedule: 'Mon–Fri · 8:00 AM',
+        group: 'active',
+        state: 'unread',
+      },
+      'automation-weekly-pipeline': {
+        title: 'Weekly pipeline review',
+        schedule: 'Mondays · 9:00 AM',
+        group: 'active',
+        state: 'unread',
+      },
+      'automation-new-listing': {
+        title: 'New listing alert',
+        schedule: 'When a listing goes active',
+        group: 'active',
+        state: 'active',
+      },
+      'automation-price-drop': {
+        title: 'Price drop notification',
+        schedule: 'When a listing price changes',
+        group: 'active',
+        state: 'error',
+      },
+      'automation-anniversary': {
+        title: 'Home anniversary check-in',
+        schedule: 'Aug 4, 2026 · one time',
+        group: 'completed',
+        state: 'complete',
+      },
+    },
+    get isAutomationChat() {
+      return Boolean(this.activeChat && this.activeChat.automation);
+    },
+    automationIdsFor(group) {
+      return this.automationIds.filter(id => {
+        const automation = this.automations[id];
+        return automation && automation.group === group && this.chatMatchesFilters(id);
+      });
+    },
+    openAutomations() {
+      this.closeRunThread(true, false);
+      if (!this.isAutomationChat) this._chatBeforeAutomations = this.selectedChatId;
+      this.chatView = 'automations';
+      this.sidebarTab = 'chats';
+      this.chatSearchQuery = '';
+      this.closeFilterMenu();
+      if (!this.isAutomationChat) this.selectedChatId = 'automation-daily-leads';
+      this.$nextTick(() => {
+        if (this.automationTreatment === 'v2' || this.automationTreatment === 'v3') {
+          this.automationTimeline(this.activeChat);
+          this.scrollAutomationTimelineToBottom();
+        } else {
+          this.scrollThreadToBottom();
+        }
+      });
+    },
+    closeAutomations() {
+      this.closeRunThread(true, false);
+      this.chatView = 'all';
+      this.chatSearchQuery = '';
+      this.selectedChatId = this._chatBeforeAutomations;
+      this._chatBeforeAutomations = null;
+      this.$nextTick(() => this.scrollThreadToBottom());
+    },
+    selectAutomation(id) {
+      if (!this.automations[id]) return;
+      this.closeRunThread(true, false);
+      this.selectedChatId = id;
+      if (window.innerWidth <= 640) this.sidebarCollapsed = true;
+      this.$nextTick(() => {
+        if (this.automationTreatment === 'v2' || this.automationTreatment === 'v3') {
+          this.automationTimeline(this.activeChat);
+          this.scrollAutomationTimelineToBottom();
+        } else {
+          this.scrollThreadToBottom();
+        }
+      });
+    },
     // Chats created via startNewChat() → sendMessage()'s lazy-creation path (mirrors
     // shared/gabbi-drawer.js's addChatSidebarItem(), which inserts at the top of "All
     // chats"). The static <li> rows above cover the seed data; this array is rendered
@@ -626,6 +943,346 @@ function app() {
     newChatIds: [],
 
     chats: {
+      'automation-daily-leads': {
+        name: 'Daily lead follow-up',
+        role: 'isa',
+        actions: ['emailed'],
+        automation: true,
+        trigger: 'Recurring · Mon–Fri at 8:00 AM',
+        routineMessages: [
+          { type: 'user', text: 'Set up an automation for every weekday at 8:00 AM. Review all open buyer leads and rank the people who need a personal follow-up. Give extra weight to repeat listing views, unanswered questions, and silence after a showing. Exclude anyone already contacted in the last 24 hours. Prepare the priority brief and draft next steps, but do not send anything.' },
+          { type: 'ai', text: 'Scheduled. The recurring trigger will run Monday through Friday at 8:00 AM. Each run will scan open buyer leads, apply your priority and exclusion rules, then add a ranked brief and any draft actions for review.' },
+          { type: 'user', text: 'For future runs, always put an unanswered lender or financing question ahead of repeat listing views.' },
+          { type: 'ai', text: 'Updated. Starting with the next run, unanswered financing questions will be the highest-priority signal. Completed run threads will stay unchanged.' },
+        ],
+        runs: [
+          {
+            id: 'daily-leads-aug-5',
+            label: 'Today, Aug 5 · 8:00 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: '6 leads need attention today',
+            detail: '2 high intent, 3 quiet after a showing, 1 lender question',
+            duration: '18 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'Six leads need attention today. Sarah Chen and Marcus Ferreira are highest priority because both returned to the same listing overnight.' },
+              { type: 'toolcall', label: 'Opened today’s priority follow-up queue (6 leads)' },
+              { type: 'user', text: 'Move anyone with a lender question to the top and draft a personal reply.' },
+              { type: 'ai', text: 'Done. Jordan Ellis is now first, and I drafted a reply that addresses the down payment assistance question.' },
+            ],
+          },
+          {
+            id: 'daily-leads-aug-4',
+            label: 'Tuesday, Aug 4 · 8:00 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: 'Natalie Reyes moved to the top',
+            detail: '6 leads reviewed, 1 priority changed',
+            duration: '14 sec',
+            messages: [
+              { type: 'ai', text: 'Natalie Reyes viewed 42 Ocean Dr three times and reopened yesterday’s pricing email, so I moved her to the top.' },
+              { type: 'automation-event', tone: 'success', label: 'Priority queue updated', meta: '6 leads reviewed' },
+              { type: 'user', text: 'Good call. Remind me if she has not replied by noon.' },
+              { type: 'ai', text: 'Reminder set for noon today.' },
+            ],
+          },
+          {
+            id: 'daily-leads-aug-3',
+            label: 'Monday, Aug 3 · 8:00 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: '5 follow-ups added to the queue',
+            detail: 'Sarah Chen and Marcus Ferreira were highest intent',
+            duration: '18 sec',
+            messages: [
+              { type: 'ai', text: 'Five leads stood out this morning. Sarah Chen and Marcus Ferreira are the strongest opportunities because both viewed listings again overnight.' },
+              { type: 'automation-event', tone: 'success', label: '5 leads added to the follow-up queue', meta: 'Completed in 18 seconds' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'Set up an automation for every weekday at 8:00 AM. Review all open buyer leads and rank the people who need a personal follow-up. Give extra weight to repeat listing views, unanswered questions, and silence after a showing. Exclude anyone already contacted in the last 24 hours. Prepare the priority brief and draft next steps, but do not send anything.' },
+          { type: 'ai', text: 'Scheduled. The recurring trigger will run Monday through Friday at 8:00 AM. Each run will scan open buyer leads, apply your priority and exclusion rules, then add a ranked brief and any draft actions to this thread for review.' },
+          { type: 'automation-event', tone: 'success', label: 'Automation scheduled', meta: 'Weekdays at 8:00 AM · Drafts require approval' },
+
+          { type: 'run-divider', label: 'Thursday, Jul 30 · 8:00 AM' },
+          { type: 'ai', paragraphs: [
+            'I reviewed 47 open buyer leads and found five that meet the follow-up rules. The ranking combines recent activity, strength of intent, and how long each conversation has been waiting. I excluded nine leads who received a personal message yesterday and left the remaining 33 in monitoring.',
+            'Sarah Chen is first because she returned to 18 Harbor Walk four times after her showing and opened the disclosure package overnight. Marcus Ferreira is next; he saved two homes in the same school district and his question about offer timing has been unanswered since Tuesday. Priya Shah, Daniel Kim, and Olivia Martin round out the list based on renewed search activity after at least five quiet days.',
+            'I prepared a short context note and a suggested next step for each person. Sarah’s draft checks in on the disclosures, Marcus’s answers the timing question, and the other three drafts reconnect around the specific property or search behavior that brought them back. Nothing has been sent.'
+          ] },
+          { type: 'automation-event', tone: 'success', label: 'Priority queue created', meta: '47 scanned · 5 queued · 9 excluded by contact rule' },
+          { type: 'toolcall', label: 'Review 5 ranked leads and draft follow-ups' },
+
+          { type: 'run-divider', label: 'Friday, Jul 31 · 8:00 AM' },
+          { type: 'ai', paragraphs: [
+            'Today’s scan covered 45 open leads and surfaced six for review. Two are carryovers whose intent increased since yesterday, three are newly active, and one has a time-sensitive financing question. Yesterday’s approved contacts were automatically suppressed so the list does not repeat work.',
+            'Jordan Ellis moved to the top after asking whether a local down-payment assistance program can be paired with an FHA loan. Behind Jordan, Natalie Reyes viewed 42 Ocean Dr three more times and reopened the pricing analysis. Avery Brooks, Lauren Patel, and the Romero family all resumed searches after a quiet period; Marcus Ferreira remains on the list because his offer-timing question is still open.',
+            'I drafted a direct reply for Jordan using the lender guidance already saved in the CRM, but marked the program details for verification before sending. Natalie’s draft offers a quick pricing conversation, while the remaining messages use lighter check-ins. All six are grouped in priority order with the supporting activity attached.'
+          ] },
+          { type: 'automation-event', tone: 'warning', label: '1 draft needs verification', meta: 'Jordan Ellis · Financing program details' },
+          { type: 'toolcall', label: 'Open today’s queue with 6 draft follow-ups' },
+          { type: 'user', text: 'For future runs, always put an unanswered lender or financing question ahead of repeat listing views.' },
+          { type: 'ai', text: 'Updated. Starting with the next run, unanswered financing questions will be the highest-priority signal. The existing contact and approval rules will stay the same.' },
+          { type: 'automation-event', tone: 'success', label: 'Priority rule updated', meta: 'Financing questions now rank first' },
+
+          { type: 'run-divider', label: 'Monday, Aug 3 · 8:00 AM' },
+          { type: 'ai', paragraphs: [
+            'I scanned 51 open buyer leads using the updated priority order. Seven met the follow-up threshold: one unanswered financing question, two strong post-showing signals, and four conversations that became active again after at least five quiet days. Eleven recently contacted leads were excluded automatically.',
+            'Jordan Ellis remains first because the assistance-program question is unresolved and a new lender note was added Friday afternoon. Sarah Chen is second after revisiting both the disclosure package and the inspection summary for 18 Harbor Walk. Marcus Ferreira moved to third because he toured a second property in the same neighborhood over the weekend; four lower-intent leads follow with clear reasons for inclusion.',
+            'I revised Jordan’s draft to reference the new lender note without presenting unverified terms as final. Sarah and Marcus each have a personalized check-in tied to their most recent activity. The other four suggestions are intentionally lighter, and every draft remains held for approval.'
+          ] },
+          { type: 'automation-event', tone: 'success', label: '7 leads added to the review queue', meta: '51 scanned · Updated financing rule applied' },
+          { type: 'toolcall', label: 'Review evidence and drafts for 7 priority leads' },
+
+          { type: 'run-divider', label: 'Tuesday, Aug 4 · 8:00 AM' },
+          { type: 'ai', paragraphs: [
+            'This morning’s run reviewed 49 open leads and narrowed the list to six. No financing questions are waiting, so the ranking falls back to post-showing activity, repeat property interest, and revived conversations. Ten leads contacted since yesterday’s run were removed before scoring.',
+            'Natalie Reyes is the clearest opportunity today. She viewed 42 Ocean Dr three times, reopened the pricing email, and saved a comparable listing late last night. The Chen and Romero conversations follow because both households returned to documents from recent showings. Three additional leads crossed the re-engagement threshold after updating saved searches or requesting new listing alerts.',
+            'I placed Natalie’s pricing-oriented draft first and included the comparable listing as context. The other drafts are organized by intent signal, with a brief explanation of why each person appeared today. None of the lower-confidence leads received a suggested send action; they remain visible for context only.'
+          ] },
+          { type: 'automation-event', tone: 'success', label: 'Priority queue refreshed', meta: '49 scanned · 6 surfaced · 3 drafts prepared' },
+          { type: 'toolcall', label: 'Open ranked follow-up brief for Aug 4' },
+
+          { type: 'run-divider', label: 'Latest run · Today, Aug 5 · 8:00 AM', latest: true },
+          { type: 'ai', paragraphs: [
+            'Six of 52 open buyer leads need attention today. One has an unanswered lender question, two show strong repeat interest, and three have gone quiet after a showing. I removed 12 leads who were contacted in the last 24 hours before applying the scoring rules.',
+            'Jordan Ellis returns to the top because a new question about the pre-approval amount has been waiting since yesterday afternoon. Sarah Chen ranks second after another review of the Harbor Walk disclosures, followed by Natalie Reyes, who saved a second comparable near Ocean Drive. The remaining three leads are post-showing follow-ups that have been quiet for between four and six days.',
+            'For Jordan, I drafted a reply that acknowledges the question and offers a lender handoff without guessing at the answer. Sarah and Natalie each have a property-specific note, while the three post-showing drafts ask a single, low-friction question about what did or did not work for them.',
+            'The queue is ready in priority order with each activity signal, last-contact timestamp, and draft attached. No messages were sent, and 34 lower-priority leads remain in monitoring for tomorrow’s run.'
+          ] },
+          { type: 'automation-event', tone: 'warning', label: '6 leads ready for review', meta: '1 financing question · 5 personalized drafts' },
+          { type: 'toolcall', label: 'Open today’s priority queue and approve drafts' },
+        ],
+      },
+      'automation-weekly-pipeline': {
+        name: 'Weekly pipeline review',
+        role: 'coordinator',
+        actions: ['documents'],
+        automation: true,
+        trigger: 'Recurring · Mondays at 9:00 AM',
+        routineMessages: [
+          { type: 'user', text: 'Create a Monday automation for 9:00 AM that reviews every active opportunity against the prior week. Summarize stage movement, value changes, upcoming deadlines, and anything likely to slip. Group the output into wins, risks, and recommended next actions.' },
+          { type: 'ai', text: 'Scheduled for Mondays at 9:00 AM. Each run will compare the active pipeline with the previous snapshot, classify movement and risk, then prepare proposed follow-up tasks for review.' },
+          { type: 'user', text: 'Add financing deadlines that expire within 21 days to the risk rules, even if the lender milestone is currently on track.' },
+          { type: 'ai', text: 'Added. Future runs will flag every financing deadline inside 21 days, then distinguish between on-track items and missing or late milestones.' },
+        ],
+        runs: [
+          {
+            id: 'pipeline-aug-3',
+            label: 'Monday, Aug 3 · 9:00 AM',
+            status: 'attention',
+            statusLabel: 'Needs attention',
+            summary: '4 buyers advanced, 1 closing is at risk',
+            detail: 'The Park family DocuSign packet bounced',
+            duration: '31 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'Two listings moved to pending and four buyers advanced. The Park family closing is the only risk because the DocuSign packet bounced.' },
+              { type: 'automation-event', tone: 'warning', label: '1 closing needs attention', meta: 'Park family · DocuSign bounced' },
+              { type: 'user', text: 'Ask the transaction coordinator to verify their email address.' },
+              { type: 'ai', text: 'Sent. I linked the failed packet and asked for confirmation before retrying.' },
+            ],
+          },
+          {
+            id: 'pipeline-jul-27',
+            label: 'Monday, Jul 27 · 9:00 AM',
+            status: 'attention',
+            statusLabel: 'Needs attention',
+            summary: 'Pipeline value increased by $1.2M',
+            detail: '3 buyers entered touring, 1 listing remained blocked',
+            duration: '27 sec',
+            messages: [
+              { type: 'ai', text: 'Pipeline value increased by $1.2M. Three buyers moved into touring, while the Hillcrest listing is still blocked by its MLS sync issue.' },
+              { type: 'automation-event', tone: 'warning', label: '1 deal needs attention', meta: 'Hillcrest · MLS sync' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'Create a Monday automation for 9:00 AM that reviews every active opportunity against the prior week. Summarize stage movement, value changes, upcoming deadlines, and anything likely to slip. Group the output into wins, risks, and recommended next actions. You can prepare follow-up tasks, but leave assignment and sending to me.' },
+          { type: 'ai', text: 'Scheduled for Mondays at 9:00 AM. Each run will snapshot the active pipeline, compare it with the previous snapshot, classify movement and risk, then add one review brief and its proposed tasks to this thread.' },
+          { type: 'automation-event', tone: 'success', label: 'Automation scheduled', meta: 'Mondays at 9:00 AM · Proposed tasks require approval' },
+
+          { type: 'run-divider', label: 'Monday, Jul 6 · 9:00 AM' },
+          { type: 'ai', paragraphs: [
+            'The first weekly snapshot includes 16 active opportunities worth $12.8M. Three buyers advanced from nurture to active search, one listing moved from preparation to active, and two transactions entered inspection. No opportunities moved backward this week, so the overall pipeline gained both value and momentum.',
+            'The primary risk is the Hillcrest listing, where the MLS feed has failed to sync twice and is blocking the marketing launch. The Park family transaction is healthy but has an inspection response due Wednesday. Two early-stage buyers have had no logged activity for more than 14 days and should be reviewed before they become stale.',
+            'I prepared four proposed next actions: escalate the Hillcrest sync issue, confirm ownership of the Park inspection response, and create personal check-in tasks for the two quiet buyers. These are drafts only. This snapshot will serve as the baseline for next Monday’s comparison.'
+          ] },
+          { type: 'automation-event', tone: 'warning', label: '4 proposed actions prepared', meta: '1 blocked listing · 1 deadline · 2 quiet buyers' },
+          { type: 'toolcall', label: 'Review Jul 6 pipeline snapshot and proposed tasks' },
+
+          { type: 'run-divider', label: 'Monday, Jul 13 · 9:00 AM' },
+          { type: 'ai', paragraphs: [
+            'Compared with last Monday, the active pipeline grew from 16 to 18 opportunities and increased by $860K. The Morgan and Lee buyers entered touring, 91 Alder Street moved to pending, and the Park family completed inspection on schedule. One nurture opportunity was closed as unresponsive, which keeps the active view focused on workable business.',
+            'Hillcrest remains the main operational risk. The MLS sync is partially restored, but two photo records are still failing and the launch checklist cannot close. A second risk appeared in the Dawson purchase: the financing contingency is due in nine days, but the latest lender milestone is missing from the CRM.',
+            'I recommend keeping the Hillcrest escalation open, asking the Dawson lender for a milestone update, and assigning welcome calls for the two buyers who entered touring. The three proposed tasks include their source records and due dates, but none have been assigned.'
+          ] },
+          { type: 'automation-event', tone: 'warning', label: '2 deals need attention', meta: 'Hillcrest MLS sync · Dawson financing milestone' },
+          { type: 'toolcall', label: 'Open weekly movement report for 18 opportunities' },
+          { type: 'user', text: 'Add financing deadlines that expire within 21 days to the risk rules, even if the lender milestone is currently on track.' },
+          { type: 'ai', text: 'Added. Future reviews will flag every financing deadline inside 21 days, then distinguish between on-track items and missing or late milestones.' },
+          { type: 'automation-event', tone: 'success', label: 'Risk rule updated', meta: '21-day financing window added' },
+
+          { type: 'run-divider', label: 'Monday, Jul 20 · 9:00 AM' },
+          { type: 'ai', paragraphs: [
+            'This week’s comparison covers 18 active opportunities worth $14.1M. Two buyers advanced into offer preparation, the Alder Street listing cleared attorney review, and one new seller entered pre-listing. The total value is up $440K from last Monday, with most of the movement concentrated in mid-funnel buyers.',
+            'The expanded risk rule surfaced three financing deadlines inside 21 days. Dawson is now back on track after the lender uploaded the missing milestone, while the Park and Nguyen transactions have complete documentation but should stay visible until their contingency dates pass. Hillcrest is no longer blocked; the photo sync completed Friday and the launch checklist is ready to close.',
+            'I prepared a closeout task for the Hillcrest issue and two reminder tasks for the upcoming financing dates. I also suggested next-step calls for the buyers entering offer preparation. The report separates resolved risks from active ones so completed issues do not disappear from the weekly history.'
+          ] },
+          { type: 'automation-event', tone: 'success', label: 'Hillcrest issue resolved', meta: '3 financing dates remain visible' },
+          { type: 'toolcall', label: 'Review Jul 20 wins, risks, and 5 proposed tasks' },
+
+          { type: 'run-divider', label: 'Monday, Jul 27 · 9:00 AM' },
+          { type: 'ai', paragraphs: [
+            'Pipeline value increased by $1.2M this week, bringing 19 active opportunities to $15.3M. Three buyers entered touring, one buyer moved into contract, and two listings advanced from preparation to active. The added value comes primarily from the new Cedar Ridge seller and the Gomez buyer opportunity.',
+            'Four items need attention. The Nguyen financing contingency is 12 days away and still on track, while the Park appraisal has not been scheduled. The Dawson inspection response is due Thursday, and a new MLS status mismatch on Hillcrest is preventing the CRM stage from reflecting that the listing is active.',
+            'I drafted reminders for the Park appraisal and Dawson response, plus a data-correction task for Hillcrest. Nguyen remains a watch item rather than an escalation because its milestones are current. The proposed work is grouped by owner and deadline so it can be assigned in one review.'
+          ] },
+          { type: 'automation-event', tone: 'warning', label: '4 opportunities need review', meta: '3 proposed tasks · 1 financing watch item' },
+          { type: 'toolcall', label: 'Open Jul 27 pipeline brief and task proposals' },
+
+          { type: 'run-divider', label: 'Latest run · Monday, Aug 3 · 9:00 AM', latest: true },
+          { type: 'ai', paragraphs: [
+            'The latest snapshot contains 18 active opportunities worth $14.9M. Two listings moved to pending, four buyers advanced one stage, and the Gomez offer was accepted. One low-intent buyer returned to nurture, accounting for most of the $400K decrease in active pipeline value without representing lost business.',
+            'The Park family closing is the only urgent risk. Their DocuSign packet bounced twice, leaving a required disclosure incomplete with four business days before closing. Nguyen’s financing contingency is now five days away but remains on track, and the Dawson inspection response was submitted before its deadline.',
+            'I prepared an urgent verification task for the Park family’s email address and linked both failed delivery records. I also proposed a contingency check for Nguyen and closed the Dawson reminder as complete. The recommended order is Park first, Nguyen second, then the four advancement follow-ups.',
+            'Nothing has been assigned or sent. The full brief preserves the comparison to Jul 27, shows which prior risks were resolved, and includes the source activity behind every stage change and recommendation.'
+          ] },
+          { type: 'automation-event', tone: 'warning', label: '1 closing needs urgent attention', meta: 'Park family · DocuSign bounced' },
+          { type: 'toolcall', label: 'Review Aug 3 brief for 18 active opportunities' },
+        ],
+      },
+      'automation-new-listing': {
+        name: 'New listing alert',
+        role: 'marketing',
+        actions: ['mls', 'campaign'],
+        automation: true,
+        trigger: 'Event · Listing status changes to Active',
+        routineMessages: [
+          { type: 'user', text: 'When one of our listings goes active, alert the team and prepare the launch checklist.' },
+          { type: 'ai', text: 'Active. I will watch listing status changes and create a separate run thread for every launch.' },
+          { type: 'user', text: 'Include a seller update in future launches.' },
+          { type: 'ai', text: 'Added. The seller update will be drafted with the team alert on the next trigger. Existing launch threads will stay unchanged.' },
+        ],
+        runs: [
+          {
+            id: 'listing-maple-ridge',
+            label: 'Aug 1 · 10:42 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: '1847 Maple Ridge Dr went active',
+            detail: 'Team alerted and launch checklist prepared',
+            duration: '22 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: '1847 Maple Ridge Dr is now active. I notified the listing team and prepared the first-day launch checklist.' },
+              { type: 'toolcall', label: 'Created launch checklist for 1847 Maple Ridge Dr' },
+              { type: 'user', text: 'Draft the seller update for this launch too.' },
+              { type: 'ai', text: 'Added to this run. The recurring launch routine is unchanged.' },
+            ],
+          },
+          {
+            id: 'listing-birchwood',
+            label: 'Jul 30 · 2:16 PM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: '212 Birchwood Ln went active',
+            detail: 'Launch package sent to the marketing queue',
+            duration: '19 sec',
+            messages: [
+              { type: 'ai', text: '212 Birchwood Ln is active. The team alert was sent and the listing launch package is in the marketing queue.' },
+              { type: 'automation-event', tone: 'success', label: 'Launch handoff completed', meta: '4 deliverables queued' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'When one of our listings goes active, alert the team and prepare the launch checklist.' },
+          { type: 'ai', text: 'Active. I will watch listing status changes and keep every launch in this thread.' },
+          { type: 'run-divider', label: 'Triggered · Aug 1, 10:42 AM' },
+          { type: 'ai', text: '1847 Maple Ridge Dr is now active. I notified the listing team and prepared the first-day launch checklist.' },
+          { type: 'toolcall', label: 'Created launch checklist for 1847 Maple Ridge Dr' },
+          { type: 'user', text: 'Include a seller update in future launches.' },
+          { type: 'ai', text: 'Added. The seller update will be drafted with the team alert on the next trigger.' },
+        ],
+      },
+      'automation-price-drop': {
+        name: 'Price drop notification',
+        role: 'isa',
+        actions: ['emailed', 'mls'],
+        automation: true,
+        trigger: 'Event · Listing price changes',
+        routineMessages: [
+          { type: 'user', text: 'When a saved listing drops in price, notify matching buyers who viewed it in the last 30 days.' },
+          { type: 'ai', text: 'Active. I will match recent viewers and create a run thread before notifications are sent through their preferred channel.' },
+        ],
+        runs: [
+          {
+            id: 'price-drop-sunset',
+            label: 'Today, Aug 5 · 11:18 AM',
+            status: 'error',
+            statusLabel: 'Stopped',
+            summary: '90 Sunset Ter dropped by $25,000',
+            detail: '8 matching buyers found, notifications not sent',
+            duration: '12 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'The price on 90 Sunset Ter dropped by $25,000. I found eight matching buyers, but the notification could not be sent because the SMS sender is disconnected.' },
+              { type: 'automation-event', tone: 'error', label: 'Run stopped before notifications were sent', meta: 'Reconnect the SMS sender to retry' },
+              { type: 'user', text: 'Use email for this run and keep SMS as the default after it is reconnected.' },
+              { type: 'ai', text: 'Understood. I drafted the email version for all eight buyers and left it ready for review.' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'When a saved listing drops in price, notify matching buyers who viewed it in the last 30 days.' },
+          { type: 'ai', text: 'Active. I will match recent viewers and send the notification through their preferred channel.' },
+          { type: 'run-divider', label: 'Triggered · Today, 11:18 AM', latest: true },
+          { type: 'ai', text: 'The price on 90 Sunset Ter dropped by $25,000. I found eight matching buyers, but the notification could not be sent because the SMS sender is disconnected.' },
+          { type: 'automation-event', tone: 'error', label: 'Run stopped before notifications were sent', meta: 'Reconnect the SMS sender to retry' },
+          { type: 'user', text: 'Use email for this run and keep SMS as the default after it is reconnected.' },
+          { type: 'ai', text: 'Understood. I drafted the email version for all eight buyers and left it ready for review.' },
+        ],
+      },
+      'automation-anniversary': {
+        name: 'Home anniversary check-in',
+        role: 'isa',
+        actions: ['emailed'],
+        automation: true,
+        trigger: 'One time · Aug 4, 2026 at 10:00 AM',
+        routineMessages: [
+          { type: 'user', text: 'On August 4, send the Whitfields a one-year home anniversary note and include their closing photo.' },
+          { type: 'ai', text: 'Scheduled for August 4 at 10:00 AM. I found the closing photo and prepared a warm check-in for your review.' },
+        ],
+        runs: [
+          {
+            id: 'anniversary-whitfield',
+            label: 'Aug 4 · 10:00 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: 'Whitfield anniversary note delivered',
+            detail: 'Closing photo attached, opened at 10:14 AM',
+            duration: '9 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'The anniversary note was sent to Sarah and James Whitfield with their closing photo attached.' },
+              { type: 'automation-event', tone: 'success', label: 'Email delivered', meta: 'Opened at 10:14 AM' },
+              { type: 'user', text: 'Perfect. Add a reminder for me to call them next week.' },
+              { type: 'ai', text: 'Done. I added a call reminder for August 11 at 2:00 PM.' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'On August 4, send the Whitfields a one-year home anniversary note and include their closing photo.' },
+          { type: 'ai', text: 'Scheduled for August 4 at 10:00 AM. I found the closing photo and prepared a warm check-in for your review.' },
+          { type: 'run-divider', label: 'Completed · Aug 4, 10:00 AM', latest: true },
+          { type: 'ai', text: 'The anniversary note was sent to Sarah and James Whitfield with their closing photo attached.' },
+          { type: 'automation-event', tone: 'success', label: 'Email delivered', meta: 'Opened at 10:14 AM' },
+          { type: 'user', text: 'Perfect. Add a reminder for me to call them next week.' },
+          { type: 'ai', text: 'Done. I added a call reminder for August 11 at 2:00 PM.' },
+        ],
+      },
       'pin-1': {
         name: 'Riverside listing follow-up',
         role: 'ops',
@@ -929,8 +1586,9 @@ function app() {
       if (q.length < 3) return [];
       const needle = q.toLowerCase();
       const out = [];
+      const sourceIds = this.chatView === 'automations' ? this.automationIds : this.chatSidebarOrder;
 
-      this.chatSidebarOrder.forEach((id, idx) => {
+      sourceIds.forEach((id, idx) => {
         const chat = this.chats[id];
         if (!chat) return;
 
@@ -951,7 +1609,7 @@ function app() {
         if (score > 0) {
           out.push({
             id, score,
-            recency: this.chatSidebarOrder.length - idx,
+            recency: sourceIds.length - idx,
             titleHtml: this.highlightText(chat.name, q),
             snippetHtml: source !== 'title' ? this.highlightText(this.truncateAround(snippet, q), q) : '',
           });
@@ -964,6 +1622,10 @@ function app() {
 
     selectSearchResult(id) {
       this.selectedChatId = id;
+      if (this.automations[id]) {
+        this.chatView = 'automations';
+        if (window.innerWidth <= 640) this.sidebarCollapsed = true;
+      }
       this.closeChatSearch();
     },
 
@@ -971,6 +1633,7 @@ function app() {
     openJobChat(id) {
       this.selectedChatId = id;
       this.sidebarTab = 'chats';
+      this.chatView = 'all';
     },
 
     // ISA "Chat about this lead" → AI Coordinator: opens (or creates) a chat for the active contact.
@@ -991,6 +1654,7 @@ function app() {
       }
       this.selectedChatId = id;
       this.sidebarTab = 'chats';
+      this.chatView = 'all';
       this.activeAgent = 'coordinator';
     },
 
@@ -998,7 +1662,10 @@ function app() {
     // the current chat and clear the composer, rather than creating a sidebar entry
     // right away. The entry itself is only created lazily, on first send (sendMessage()).
     startNewChat() {
+      this.closeRunThread(true, false);
       this.sidebarTab = 'chats';
+      this.chatView = 'all';
+      this._chatBeforeAutomations = null;
       this.selectedChatId = null;
       this.composerText = '';
       this.sendState = 'idle';
@@ -1039,6 +1706,50 @@ function app() {
       if (el) el.scrollTop = el.scrollHeight;
     },
 
+    scrollAutomationTimelineToBottom() {
+      const el = this.$refs.automationOverview;
+      if (el) el.scrollTop = el.scrollHeight;
+    },
+
+    automationRoutineReplyFromPrompt(text, chat) {
+      const question = /^(what|why|how|when|where|which|who|is|are|can|could|does|do|will)\b/i.test(text) || text.endsWith('?');
+      if (question) {
+        return `This automation is currently set to ${chat.trigger}. Messages here stay with the routine, while completed runs keep their own threads.`;
+      }
+      return 'Updated. I will apply that instruction to future runs. Completed run threads will stay unchanged.';
+    },
+
+    sendAutomationRoutineMessage(chat, value) {
+      if (!Array.isArray(chat.routineMessages)) chat.routineMessages = [];
+      const timeline = this.automationTimeline(chat);
+      const userMessage = { type: 'user', text: value };
+      chat.routineMessages.push(userMessage);
+      timeline.push(userMessage);
+      this.composerText = '';
+      this.sendState = 'loading';
+      this.$nextTick(() => {
+        this.autoGrow(this.$refs.composerTextarea);
+        this.scrollAutomationTimelineToBottom();
+      });
+
+      if (this._routineSendTimer) clearTimeout(this._routineSendTimer);
+      this._routineSendTimer = setTimeout(() => {
+        const reply = { type: 'ai', text: this.automationRoutineReplyFromPrompt(value, chat) };
+        chat.routineMessages.push(reply);
+        timeline.push(reply);
+        this.sendState = this.activeChat === chat ? 'success' : 'idle';
+        this.$nextTick(() => this.scrollAutomationTimelineToBottom());
+        if (this.sendState === 'success') {
+          this._routineSendTimer = setTimeout(() => {
+            this.sendState = 'idle';
+            this._routineSendTimer = null;
+          }, 480);
+        } else {
+          this._routineSendTimer = null;
+        }
+      }, 520);
+    },
+
     sendMessage() {
       const value = this.composerText.trim();
       if (!value || this.sendState === 'loading') return;
@@ -1057,6 +1768,11 @@ function app() {
 
       const chat = this.activeChat;
       if (!chat) return;
+
+      if (chat.automation && (this.automationTreatment === 'v2' || this.automationTreatment === 'v3')) {
+        this.sendAutomationRoutineMessage(chat, value);
+        return;
+      }
 
       chat.messages.push({ type: 'user', text: value });
       this.composerText = '';
@@ -1340,8 +2056,16 @@ document.addEventListener('DOMContentLoaded', function () {
   if (!handle || !panel) return;
 
   const MIN_WIDTH = 480;
-  const maxWidth = () => window.innerWidth;
+  const maxWidth = () => window.innerWidth <= 820 ? window.innerWidth : window.innerWidth * 0.9;
+  const minWidth = () => Math.min(MIN_WIDTH, maxWidth());
   let resizeState = null;
+
+  const syncResizeA11y = () => {
+    handle.setAttribute('aria-valuemin', String(Math.round(minWidth())));
+    handle.setAttribute('aria-valuemax', String(Math.round(maxWidth())));
+    handle.setAttribute('aria-valuenow', String(Math.round(panel.getBoundingClientRect().width)));
+  };
+  syncResizeA11y();
 
   handle.addEventListener('pointerdown', (e) => {
     if (e.button !== undefined && e.button !== 0) return;
@@ -1360,8 +2084,20 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!resizeState) return;
     const delta = resizeState.startX - e.clientX;
     let newWidth = resizeState.startWidth + delta;
-    newWidth = Math.max(MIN_WIDTH, Math.min(maxWidth(), newWidth));
+    newWidth = Math.max(minWidth(), Math.min(maxWidth(), newWidth));
     panel.style.width = newWidth + 'px';
+    handle.setAttribute('aria-valuenow', String(Math.round(newWidth)));
+  });
+
+  handle.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const step = e.shiftKey ? 120 : 40;
+    const direction = e.key === 'ArrowLeft' ? 1 : -1;
+    const currentWidth = panel.getBoundingClientRect().width;
+    const newWidth = Math.max(minWidth(), Math.min(maxWidth(), currentWidth + direction * step));
+    panel.style.width = newWidth + 'px';
+    handle.setAttribute('aria-valuenow', String(Math.round(newWidth)));
   });
 
   const endResize = () => {
@@ -1377,7 +2113,8 @@ document.addEventListener('DOMContentLoaded', function () {
   window.addEventListener('resize', () => {
     const w = panel.getBoundingClientRect().width;
     const max = maxWidth();
-    if (w > max) panel.style.width = Math.max(MIN_WIDTH, max) + 'px';
+    if (w > max) panel.style.width = Math.max(minWidth(), max) + 'px';
+    syncResizeA11y();
   });
 });
 

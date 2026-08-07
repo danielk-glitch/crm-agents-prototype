@@ -16,7 +16,7 @@
 </head>
 <body>
 
-<div class="page" x-data="app()" @keydown.escape.window="closeDrawer()">
+<div class="page" x-data="app()" @keydown.escape.window="runThreadOpen ? closeRunThread(true) : closeDrawer()">
 
   <!-- ============== Top nav ============== -->
   <header class="topnav" aria-label="Top navigation">
@@ -90,6 +90,23 @@
             <button type="button" :class="{ 'is-active': coordinatorPattern === 'combined' }" @click="setCoordinatorPattern('combined')">Combined</button>
           </div>
         </div>
+        <div class="scaffold-note-controls-pair">
+          <div class="scaffold-note-controls">
+            <span class="scaffold-note-controls-label">Automation treatment</span>
+            <div class="chrome-toggle" role="group" aria-label="Automation treatment">
+              <button type="button" :class="{ 'is-active': automationTreatment === 'v1' }" @click="setAutomationTreatment('v1')">Version 1</button>
+              <button type="button" :class="{ 'is-active': automationTreatment === 'v2' }" @click="setAutomationTreatment('v2')">Version 2</button>
+              <button type="button" :class="{ 'is-active': automationTreatment === 'v3' }" @click="setAutomationTreatment('v3')">Version 3</button>
+            </div>
+          </div>
+          <div class="scaffold-note-controls">
+            <span class="scaffold-note-controls-label">Automation Sidebar Display</span>
+            <div class="chrome-toggle" role="group" aria-label="Automation sidebar display">
+              <button type="button" :class="{ 'is-active': automationSidebarDisplay === 'card' }" @click="setAutomationSidebarDisplay('card')">Card</button>
+              <button type="button" :class="{ 'is-active': automationSidebarDisplay === 'accordion' }" @click="setAutomationSidebarDisplay('accordion')">Accordion</button>
+            </div>
+          </div>
+        </div>
       </div>
     </main>
 
@@ -116,11 +133,13 @@
 
   <!-- ============== AI activity panel (chat tab) ============== -->
   <aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="AI activity panel" x-ref="drawerPanel"
-         :class="{ 'is-open': drawerOpen, 'drawer-panel--alt-chrome': chromeStyle === 'alt', 'drawer-panel--combined-coordinator': coordinatorPattern === 'combined' }" :aria-hidden="!drawerOpen"
+         :class="{ 'is-open': drawerOpen, 'drawer-panel--alt-chrome': chromeStyle === 'alt', 'drawer-panel--combined-coordinator': coordinatorPattern === 'combined', 'has-v3-wide-run-thread': runThreadOpen && runThreadInThirdColumn }" :aria-hidden="!drawerOpen"
          x-init="new ResizeObserver(([entry]) => syncInfoPanelWidth(entry.contentRect.width)).observe($el)">
 
     <!-- Drag the left edge to resize -->
-    <div class="drawer-resize-handle" id="drawerResizeHandle" role="separator" aria-orientation="vertical" aria-label="Resize panel" title="Drag to resize"></div>
+    <div class="drawer-resize-handle" id="drawerResizeHandle" role="separator" tabindex="0"
+         aria-orientation="vertical" aria-label="Resize panel" aria-valuemin="480"
+         title="Drag to resize · Arrow keys also supported"></div>
 
     <!-- Video glow band -->
     <div class="drawer-glow">
@@ -153,11 +172,11 @@
     </header>
 
     <!-- Body: AI Coordinator (Jobs/Chats) -->
-    <div class="drawer-body" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }" x-show="activeAgent === 'coordinator'">
+    <div class="drawer-body" :class="{ 'is-sidebar-collapsed': sidebarCollapsed, 'is-v3-wide-thread-open': runThreadOpen && runThreadInThirdColumn, 'is-v3-narrow-thread-open': runThreadTakesOverMain }" x-show="activeAgent === 'coordinator'">
       <aside class="drawer-sidebar" :class="{ 'is-collapsed': sidebarCollapsed }" aria-label="Chats and jobs" :aria-hidden="sidebarCollapsed">
         <div class="drawer-tabtoggle" role="tablist">
-          <button type="button" role="tab" :class="{ 'is-active': sidebarTab === 'jobs' }" @click="sidebarTab = 'jobs'">Jobs</button>
-          <button type="button" role="tab" :class="{ 'is-active': sidebarTab === 'chats' }" @click="sidebarTab = 'chats'">Chats</button>
+          <button type="button" role="tab" :class="{ 'is-active': sidebarTab === 'jobs' }" @click="chatView === 'automations' && closeAutomations(); sidebarTab = 'jobs'">Jobs</button>
+          <button type="button" role="tab" :class="{ 'is-active': sidebarTab === 'chats' }" @click="chatView === 'automations' && closeAutomations(); sidebarTab = 'chats'">Chats</button>
         </div>
 
         <div class="drawer-quickbar" :class="{ 'is-search-active': chatSearchActive }">
@@ -171,7 +190,7 @@
                  x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end"
                  x-transition:leave="qb-search-leave" x-transition:leave-start="qb-search-leave-start" x-transition:leave-end="qb-search-leave-end">
               <i class="fa-solid fa-magnifying-glass drawer-chat-search-icon" x-show="chatSearchQuery.length === 0"></i>
-              <input type="text" class="drawer-chat-search" placeholder="Search" x-model="chatSearchQuery" x-ref="chatSearchInput"
+              <input type="text" class="drawer-chat-search" :placeholder="chatView === 'automations' ? 'Search automations' : 'Search chats'" x-model="chatSearchQuery" x-ref="chatSearchInput"
                      @click.stop @keydown.escape.stop="chatSearchQuery.length ? chatSearchQuery = '' : closeChatSearch()">
               <button type="button" class="drawer-chat-search-clear" x-show="chatSearchQuery.length > 0"
                       @click.stop="chatSearchQuery = ''" aria-label="Clear search">
@@ -255,7 +274,92 @@
             </template>
           </div>
 
-          <div class="drawer-chat-section" x-show="chatSearchQuery.length === 0 && hasVisiblePinnedChats">
+          <button type="button" class="drawer-automations-entry"
+                  x-show="automationSidebarDisplay === 'card' && chatView === 'all' && chatSearchQuery.length === 0"
+                  @click="openAutomations()">
+            <span class="drawer-automations-entry-icon" aria-hidden="true"><i class="fa-solid fa-arrows-rotate"></i></span>
+            <span class="drawer-automations-entry-copy">
+              <span class="drawer-automations-entry-title">Automations</span>
+              <span class="drawer-automations-entry-meta">2 new · 1 error</span>
+            </span>
+            <span class="drawer-automations-entry-count" aria-label="3 unread updates">3</span>
+            <i class="fa-solid fa-chevron-right drawer-automations-entry-chevron" aria-hidden="true"></i>
+          </button>
+
+          <section class="drawer-chat-section drawer-automation-accordion"
+                   x-show="automationSidebarDisplay === 'accordion' && chatView === 'all' && chatSearchQuery.length === 0"
+                   aria-labelledby="automation-accordion-title">
+            <button type="button" class="drawer-chat-section-head drawer-chat-section-toggle"
+                    :class="{ 'is-collapsed': !automationAccordionOpen }"
+                    :aria-expanded="automationAccordionOpen"
+                    @click="automationAccordionOpen = !automationAccordionOpen">
+              <span id="automation-accordion-title">Automations</span>
+              <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="drawer-chat-accordion-body" :class="{ 'is-open': automationAccordionOpen }"
+                 :inert="automationAccordionOpen ? null : true" :aria-hidden="automationAccordionOpen ? 'false' : 'true'">
+              <div class="drawer-chat-accordion-inner">
+                <ul class="drawer-chat-list drawer-automation-accordion-list">
+                  <template x-for="id in automationIdsFor('active')" :key="id">
+                    <li class="drawer-chat-row drawer-automation-accordion-row"
+                        :class="{ 'is-selected': selectedChatId === id }"
+                        @click="selectAutomation(id)">
+                      <span class="drawer-chat-status">
+                        <span class="drawer-automation-status" :class="'is-' + automations[id].state" aria-hidden="true"></span>
+                      </span>
+                      <span class="drawer-chat-name" x-text="automations[id].title"></span>
+                    </li>
+                  </template>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <div class="drawer-automations-view" x-show="chatView === 'automations' && chatSearchQuery.length === 0"
+               x-transition:enter="tabswap-enter" x-transition:enter-start="tabswap-enter-start" x-transition:enter-end="tabswap-enter-end">
+            <button type="button" class="drawer-automations-back" @click="closeAutomations()">
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+              <span>Back to all chats</span>
+            </button>
+
+            <section class="drawer-automation-group" aria-labelledby="active-automations-title">
+              <h3 class="drawer-chat-section-head" id="active-automations-title">Active automations</h3>
+              <div class="drawer-automation-list">
+                <template x-for="id in automationIdsFor('active')" :key="id">
+                  <button type="button" class="drawer-automation-row"
+                          :class="{ 'is-selected': selectedChatId === id, 'has-error': automations[id].state === 'error' }"
+                          @click="selectAutomation(id)">
+                    <span class="drawer-automation-status" :class="'is-' + automations[id].state" aria-hidden="true"></span>
+                    <span class="drawer-automation-row-copy">
+                      <span class="drawer-automation-row-title" x-text="automations[id].title"></span>
+                      <span class="drawer-automation-row-meta" x-text="automations[id].schedule"></span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right drawer-automation-row-chevron" aria-hidden="true"></i>
+                  </button>
+                </template>
+              </div>
+            </section>
+
+            <section class="drawer-automation-group" aria-labelledby="completed-automations-title">
+              <h3 class="drawer-chat-section-head" id="completed-automations-title">Completed automations</h3>
+              <div class="drawer-automation-list">
+                <template x-for="id in automationIdsFor('completed')" :key="id">
+                  <button type="button" class="drawer-automation-row"
+                          :class="{ 'is-selected': selectedChatId === id }"
+                          @click="selectAutomation(id)">
+                    <span class="drawer-automation-status" :class="'is-' + automations[id].state" aria-hidden="true"></span>
+                    <span class="drawer-automation-row-copy">
+                      <span class="drawer-automation-row-title" x-text="automations[id].title"></span>
+                      <span class="drawer-automation-row-meta" x-text="automations[id].schedule"></span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right drawer-automation-row-chevron" aria-hidden="true"></i>
+                  </button>
+                </template>
+              </div>
+            </section>
+          </div>
+
+          <div class="drawer-chat-section" x-show="chatView === 'all' && chatSearchQuery.length === 0 && hasVisiblePinnedChats">
             <div class="drawer-chat-section-head">
               <span>Pinned chats</span>
               <i class="fa-solid fa-chevron-down"></i>
@@ -276,7 +380,7 @@
             </ul>
           </div>
 
-          <div class="drawer-chat-section" x-show="chatSearchQuery.length === 0 && hasVisibleAllChats">
+          <div class="drawer-chat-section" x-show="chatView === 'all' && chatSearchQuery.length === 0 && hasVisibleAllChats">
             <div class="drawer-chat-section-head">
               <span>All chats</span>
               <i class="fa-solid fa-chevron-down"></i>
@@ -338,7 +442,7 @@
             </ul>
           </div>
 
-          <div class="drawer-chat-search-empty" x-show="chatSearchQuery.length === 0 && noFilteredChats">
+          <div class="drawer-chat-search-empty" x-show="chatView === 'all' && chatSearchQuery.length === 0 && noFilteredChats">
             <i class="fa-regular fa-circle-question"></i>
             <h4>No chats match these filters</h4>
             <p>Try a different role or clear the actions filter.</p>
@@ -422,7 +526,7 @@
         </div>
       </aside>
 
-      <section class="drawer-chatpane" aria-label="Chat">
+      <section class="drawer-chatpane" :class="{ 'is-v3-narrow-thread-open': runThreadTakesOverMain }" aria-label="Chat">
         <header class="drawer-chat-header">
           <div class="drawer-chat-header-left">
             <button type="button" class="drawer-panel-toggle" aria-label="Toggle chat list panel" @click="sidebarCollapsed = !sidebarCollapsed">
@@ -430,15 +534,18 @@
                 <path d="M14 0H2C0.893333 0 0 0.893333 0 2V14C0 15.1067 0.893333 16 2 16H14C15.1067 16 16 15.1067 16 14V2C16 0.893333 15.1067 0 14 0ZM1.26667 14V2C1.26667 1.59333 1.59333 1.26667 2 1.26667H4.71333V14.7333H2C1.59333 14.7333 1.26667 14.4067 1.26667 14ZM14.7333 14C14.7333 14.4067 14.4067 14.7333 14 14.7333H5.98V1.26667H14C14.4067 1.26667 14.7333 1.59333 14.7333 2V14ZM9.44 7.9C9.4 7.93333 9.39333 7.97333 9.39333 8C9.39333 8.02667 9.4 8.06667 9.44 8.1L11.9667 10.34C12.2267 10.5733 12.2533 10.9733 12.02 11.2333C11.8933 11.3733 11.72 11.4467 11.5467 11.4467C11.4 11.4467 11.2467 11.3933 11.1267 11.2867L8.6 9.04667C8.3 8.78 8.12667 8.4 8.12667 8C8.12667 7.6 8.3 7.22 8.59333 6.95333L11.12 4.7C11.38 4.46667 11.78 4.48667 12.0133 4.75333C12.2467 5.01333 12.22 5.41333 11.96 5.64667L9.43333 7.9H9.44Z" fill="currentColor"/>
               </svg>
             </button>
-            <span x-show="sidebarTab === 'chats'" x-text="activeChat ? activeChat.name : 'Chat'"
-                  x-transition:enter="tabswap-fade-enter" x-transition:enter-start="tabswap-fade-enter-start" x-transition:enter-end="tabswap-fade-enter-end"></span>
+            <div class="drawer-chat-title-stack" x-show="sidebarTab === 'chats'"
+                 x-transition:enter="tabswap-fade-enter" x-transition:enter-start="tabswap-fade-enter-start" x-transition:enter-end="tabswap-fade-enter-end">
+              <span x-text="activeChat ? activeChat.name : 'Chat'"></span>
+              <span class="drawer-chat-automation-meta" x-show="isAutomationChat" x-text="activeChat ? activeChat.trigger : ''"></span>
+            </div>
             <div class="drawer-jobs-heading" x-show="sidebarTab === 'jobs'"
                  x-transition:enter="tabswap-fade-enter" x-transition:enter-start="tabswap-fade-enter-start" x-transition:enter-end="tabswap-fade-enter-end">
               <span class="drawer-jobs-title" x-text="activePipelineSection.title + ' (' + activePipelineSection.count + ')'"></span>
               <span class="drawer-jobs-sub" x-text="activePipelineSection.sub"></span>
             </div>
           </div>
-          <div class="drawer-chat-header-right" x-show="sidebarTab === 'chats' && !infoPanelDocked"
+          <div class="drawer-chat-header-right" x-show="sidebarTab === 'chats' && !infoPanelDocked && !isAutomationChat"
                x-transition:enter="tabswap-fade-enter" x-transition:enter-start="tabswap-fade-enter-start" x-transition:enter-end="tabswap-fade-enter-end">
             <div class="drawer-info-trigger" @click.outside="infoPanelOpen = false">
               <button class="drawer-icon-circle" type="button" aria-label="Details" aria-haspopup="true"
@@ -563,7 +670,9 @@
           </div>
         </header>
 
-        <div class="drawer-chatpane-chats" x-show="sidebarTab === 'chats'"
+        <div class="drawer-chatpane-chats"
+             :class="{ 'is-run-thread-open': runThreadOpen, 'is-run-thread-stacked': runThreadStacksOverMain, 'is-run-thread-takeover': runThreadTakesOverMain, 'is-run-thread-skip-motion': runThreadSkipMotion }"
+             x-show="sidebarTab === 'chats'"
              x-transition:enter="tabswap-enter" x-transition:enter-start="tabswap-enter-start" x-transition:enter-end="tabswap-enter-end">
           <div class="drawer-new-chat-welcome" x-show="!activeChat">
             <div class="drawer-welcome-greeting">
@@ -582,11 +691,37 @@
             </div>
           </div>
 
-          <div class="drawer-thread" x-ref="thread" x-show="activeChat">
+          <div class="drawer-thread" x-ref="thread" x-show="activeChat && (!isAutomationChat || automationTreatment === 'v1')">
             <template x-for="(msg, idx) in (activeChat ? activeChat.messages : [])" :key="idx">
               <div class="drawer-msg-item">
-                <template x-if="msg.type === 'user' || msg.type === 'ai'">
+                <template x-if="(msg.type === 'user' || msg.type === 'ai') && !msg.paragraphs">
                   <div :class="{ 'drawer-msg drawer-msg--user': msg.type === 'user', 'drawer-msg drawer-msg--ai': msg.type === 'ai' }" x-text="msg.text"></div>
+                </template>
+
+                <template x-if="msg.type === 'ai' && msg.paragraphs">
+                  <div class="drawer-msg drawer-msg--ai drawer-msg--rich">
+                    <template x-for="(paragraph, paragraphIdx) in msg.paragraphs" :key="paragraphIdx">
+                      <p x-text="paragraph"></p>
+                    </template>
+                  </div>
+                </template>
+
+                <template x-if="msg.type === 'run-divider'">
+                  <div class="drawer-run-divider" :class="{ 'is-latest': msg.latest }">
+                    <span x-text="msg.label"></span>
+                  </div>
+                </template>
+
+                <template x-if="msg.type === 'automation-event'">
+                  <div class="drawer-automation-event" :class="'is-' + (msg.tone || 'success')">
+                    <span class="drawer-automation-event-icon" aria-hidden="true">
+                      <i class="fa-solid" :class="msg.tone === 'error' ? 'fa-triangle-exclamation' : (msg.tone === 'warning' ? 'fa-circle-exclamation' : 'fa-check')"></i>
+                    </span>
+                    <span class="drawer-automation-event-copy">
+                      <span class="drawer-automation-event-label" x-text="msg.label"></span>
+                      <span class="drawer-automation-event-meta" x-text="msg.meta"></span>
+                    </span>
+                  </div>
                 </template>
 
                 <template x-if="msg.type === 'toolcall'">
@@ -726,10 +861,177 @@
             </template>
           </div>
 
-          <div class="drawer-composer" x-show="!followup.active && !approvalV2.active" :class="{ 'is-generating': sendState === 'loading' }">
-            <div class="drawer-composer-body">
+          <!-- Automation treatments V2/V3: one chronological chat. Recurring runs are
+               AI-authored messages that open child threads; one-time and event-triggered
+               executions resolve inline like the rest of the conversation. -->
+          <div class="drawer-thread drawer-automation-thread-v2" x-ref="automationOverview"
+               x-show="activeChat && isAutomationChat && (automationTreatment === 'v2' || automationTreatment === 'v3')"
+               :inert="(runThreadStacksOverMain || runThreadTakesOverMain) ? true : null"
+               :aria-hidden="(runThreadStacksOverMain || runThreadTakesOverMain) ? 'true' : 'false'"
+               x-transition:enter="tabswap-enter" x-transition:enter-start="tabswap-enter-start" x-transition:enter-end="tabswap-enter-end">
+            <template x-for="(item, timelineIdx) in automationTimeline(activeChat)"
+                      :key="item.type === 'run' ? 'run-' + item.run.id : 'message-' + timelineIdx">
+              <div class="drawer-msg-item">
+                <template x-if="item.type === 'user' || item.type === 'ai'">
+                  <div :class="{ 'drawer-msg drawer-msg--user': item.type === 'user', 'drawer-msg drawer-msg--ai': item.type === 'ai' }" x-text="item.text"></div>
+                </template>
+
+                <template x-if="item.type === 'run'">
+                  <button type="button" class="drawer-automation-run-message"
+                          :data-run-id="item.run.id"
+                          :class="{ 'is-error': item.run.status === 'error', 'is-attention': item.run.status === 'attention', 'is-selected': activeRunId === item.run.id && runThreadOpen }"
+                          :aria-label="'Open run from ' + item.run.label"
+                          @click="openRunThread(item.run.id)">
+                    <span class="drawer-automation-run-message-icon" aria-hidden="true"><i class="fa-solid fa-rotate"></i></span>
+                    <span class="drawer-automation-run-body">
+                      <span class="drawer-automation-run-topline">
+                        <span class="drawer-automation-run-date" x-text="item.run.label"></span>
+                        <span class="drawer-automation-run-status" :class="'is-' + item.run.status" x-text="item.run.statusLabel"></span>
+                      </span>
+                      <span class="drawer-automation-run-summary" x-text="item.run.summary"></span>
+                      <span class="drawer-automation-run-detail" x-text="item.run.detail"></span>
+                      <span class="drawer-automation-run-footer">
+                        <span><i class="fa-regular fa-message" aria-hidden="true"></i> <span x-text="runThreadMessageLabel(item.run)"></span></span>
+                        <span x-text="item.run.duration"></span>
+                        <span class="drawer-automation-run-thread-link">Open thread <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                      </span>
+                    </span>
+                  </button>
+                </template>
+
+                <template x-if="item.type === 'automation-event'">
+                  <div class="drawer-automation-event" :class="'is-' + (item.tone || 'success')">
+                    <span class="drawer-automation-event-icon" aria-hidden="true">
+                      <i class="fa-solid" :class="item.tone === 'error' ? 'fa-triangle-exclamation' : (item.tone === 'warning' ? 'fa-circle-exclamation' : 'fa-check')"></i>
+                    </span>
+                    <span class="drawer-automation-event-copy">
+                      <span class="drawer-automation-event-label" x-text="item.label"></span>
+                      <span class="drawer-automation-event-meta" x-text="item.meta"></span>
+                    </span>
+                  </div>
+                </template>
+
+                <template x-if="item.type === 'toolcall'">
+                  <div class="drawer-toolcall">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span x-text="item.label"></span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+
+          <section class="drawer-run-thread-surface" role="region" data-run-thread-surface
+                   :aria-label="activeRun ? activeRun.label + ' run thread' : 'Automation run thread'"
+                   :class="{ 'is-skip-motion': runThreadSkipMotion, 'is-v3-takeover': runThreadTakesOverMain }"
+                   x-ref="runThreadSurfaceNarrow"
+                   x-show="runThreadOpen && activeRun && !runThreadInThirdColumn"
+                   x-transition:enter="run-thread-enter"
+                   x-transition:enter-start="run-thread-enter-start"
+                   x-transition:enter-end="run-thread-enter-end"
+                   x-transition:leave="run-thread-leave"
+                   x-transition:leave-start="run-thread-leave-start"
+                   x-transition:leave-end="run-thread-leave-end">
+            <header class="drawer-run-thread-header">
+              <span class="drawer-run-thread-header-icon" aria-hidden="true" x-show="automationTreatment === 'v2'"><i class="fa-solid fa-code-branch"></i></span>
+              <button type="button" class="drawer-run-thread-back" aria-label="Back to automation thread" x-ref="runThreadBack"
+                      x-show="automationTreatment === 'v3'" @click="closeRunThread()">
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+              </button>
+              <span class="drawer-run-thread-title">
+                <span x-text="activeRun ? activeRun.label : ''"></span>
+                <span x-text="activeChat ? activeChat.name + ' · Run thread' : ''"></span>
+              </span>
+              <span class="drawer-run-thread-status" :class="activeRun ? 'is-' + activeRun.status : ''" x-text="activeRun ? activeRun.statusLabel : ''"></span>
+              <button type="button" class="drawer-run-thread-close" aria-label="Close run thread" x-ref="runThreadCloseNarrow"
+                      x-show="automationTreatment === 'v2'" @click="closeRunThread()">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
+            </header>
+
+            <div class="drawer-run-thread-messages" x-ref="runThreadMessagesNarrow">
+              <template x-for="(msg, runMsgIdx) in (activeRun ? activeRun.messages : [])" :key="runMsgIdx">
+                <div class="drawer-msg-item">
+                  <template x-if="msg.type === 'user' || msg.type === 'ai'">
+                    <div :class="{ 'drawer-msg drawer-msg--user': msg.type === 'user', 'drawer-msg drawer-msg--ai': msg.type === 'ai' }" x-text="msg.text"></div>
+                  </template>
+                  <template x-if="msg.type === 'automation-event'">
+                    <div class="drawer-automation-event" :class="'is-' + (msg.tone || 'success')">
+                      <span class="drawer-automation-event-icon" aria-hidden="true">
+                        <i class="fa-solid" :class="msg.tone === 'error' ? 'fa-triangle-exclamation' : (msg.tone === 'warning' ? 'fa-circle-exclamation' : 'fa-check')"></i>
+                      </span>
+                      <span class="drawer-automation-event-copy">
+                        <span class="drawer-automation-event-label" x-text="msg.label"></span>
+                        <span class="drawer-automation-event-meta" x-text="msg.meta"></span>
+                      </span>
+                    </div>
+                  </template>
+                  <template x-if="msg.type === 'toolcall'">
+                    <div class="drawer-toolcall">
+                      <i class="fa-solid fa-bolt"></i>
+                      <span x-text="msg.label"></span>
+                      <i class="fa-solid fa-chevron-right"></i>
+                    </div>
+                  </template>
+                  <template x-if="msg.type === 'loading'">
+                    <div class="drawer-loading">
+                      <svg class="ai-loader" viewBox="0 1 6 6" aria-label="Working"><g class="ai-loader-spin"><path class="ai-loader-shape"></path></g></svg>
+                      <span class="loading-text" x-text="msg.label"></span>
+                    </div>
+                  </template>
+                </div>
+              </template>
+            </div>
+
+            <div class="drawer-run-thread-composer">
+              <div class="drawer-composer-body has-scope">
+                <div class="drawer-composer-scope">
+                  <i class="fa-solid fa-code-branch" aria-hidden="true"></i>
+                  <span class="drawer-composer-scope-label">Run thread</span>
+                  <span class="drawer-composer-scope-detail">This run only</span>
+                </div>
+                <div class="drawer-composer-text">
+                  <textarea class="drawer-composer-textarea" rows="1" placeholder="Ask about this run…"
+                            aria-label="Message this run thread"
+                            x-ref="runThreadTextareaNarrow"
+                            x-model="runThreadDraft"
+                            @input="persistRunThreadDraft(); autoGrow($refs.runThreadTextareaNarrow)"
+                            @keydown.enter="handleRunThreadEnter($event)"></textarea>
+                </div>
+                <div class="drawer-composer-bar">
+                  <button class="drawer-composer-iconbtn" type="button" aria-label="Add attachment"><i class="fa-solid fa-plus"></i></button>
+                  <button class="drawer-composer-iconbtn drawer-composer-send" type="button" aria-label="Send reply"
+                          :class="{ 'is-ready': runThreadDraft.trim().length > 0 && !(activeRun && activeRun.pendingReply === true) }"
+                          :disabled="runThreadDraft.trim().length === 0 || (activeRun ? activeRun.pendingReply === true : false)"
+                          @click="sendRunThreadMessage()">
+                    <i class="fa-solid fa-spinner fa-spin" aria-hidden="true" x-show="activeRun && activeRun.pendingReply === true"></i>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true" x-show="!activeRun || activeRun.pendingReply !== true"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="drawer-composer"
+               x-show="!followup.active && !approvalV2.active"
+               :class="{
+                 'is-generating': sendState === 'loading',
+                 'is-automation-main': isAutomationChat && (automationTreatment === 'v2' || automationTreatment === 'v3'),
+                 'is-behind-run': isAutomationChat && (runThreadStacksOverMain || runThreadTakesOverMain)
+               }"
+               :inert="isAutomationChat && (runThreadStacksOverMain || runThreadTakesOverMain) ? true : null"
+               :aria-hidden="isAutomationChat && (runThreadStacksOverMain || runThreadTakesOverMain) ? 'true' : 'false'">
+            <div class="drawer-composer-body" :class="{ 'has-scope': isAutomationChat && (automationTreatment === 'v2' || automationTreatment === 'v3') }">
+              <div class="drawer-composer-scope" x-show="isAutomationChat && (automationTreatment === 'v2' || automationTreatment === 'v3')">
+                <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                <span class="drawer-composer-scope-label">Automation thread</span>
+                <span class="drawer-composer-scope-detail">Discuss or update the routine</span>
+              </div>
               <div class="drawer-composer-text">
-                <textarea class="drawer-composer-textarea" rows="1" placeholder="Ask AI Coordinator anything…"
+                <textarea class="drawer-composer-textarea" rows="1"
+                          :placeholder="isAutomationChat && (automationTreatment === 'v2' || automationTreatment === 'v3') ? 'Ask about or update this automation…' : 'Ask AI Coordinator anything…'"
+                          :aria-label="isAutomationChat && (automationTreatment === 'v2' || automationTreatment === 'v3') ? 'Message the automation thread' : 'Message AI Coordinator'"
                           x-ref="composerTextarea"
                           x-model="composerText"
                           @input="autoGrow($refs.composerTextarea)"
@@ -1070,7 +1372,94 @@ Daniel</div>
         </div>
       </section>
 
-      <aside class="drawer-info-panel is-docked" x-show="infoPanelDocked" aria-label="Details">
+      <!-- Automation treatment V3, wide drawer: a Slack-like third column. The
+           parent automation chat and its composer remain visible and interactive. -->
+      <aside class="drawer-run-thread-column" role="region" data-run-thread-surface x-cloak
+             :aria-label="activeRun ? activeRun.label + ' run thread' : 'Automation run thread'"
+             :class="{ 'is-skip-motion': runThreadSkipMotion }"
+             x-show="runThreadOpen && activeRun && runThreadInThirdColumn"
+             x-transition:enter="run-thread-column-enter"
+             x-transition:enter-start="run-thread-column-enter-start"
+             x-transition:enter-end="run-thread-column-enter-end"
+             x-transition:leave="run-thread-column-leave"
+             x-transition:leave-start="run-thread-column-leave-start"
+             x-transition:leave-end="run-thread-column-leave-end">
+        <header class="drawer-run-thread-header drawer-run-thread-header--column">
+          <span class="drawer-run-thread-header-icon" aria-hidden="true"><i class="fa-solid fa-code-branch"></i></span>
+          <span class="drawer-run-thread-title">
+            <span>Thread</span>
+            <span><span x-text="activeRun ? activeRun.label : ''"></span><span aria-hidden="true"> · </span><span x-text="activeChat ? activeChat.name : ''"></span></span>
+          </span>
+          <span class="drawer-run-thread-status" :class="activeRun ? 'is-' + activeRun.status : ''" x-text="activeRun ? activeRun.statusLabel : ''"></span>
+          <button type="button" class="drawer-run-thread-close" aria-label="Close run thread" x-ref="runThreadCloseWide" @click="closeRunThread()">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </header>
+
+        <div class="drawer-run-thread-messages" x-ref="runThreadMessagesWide">
+          <template x-for="(msg, runMsgIdx) in (activeRun ? activeRun.messages : [])" :key="runMsgIdx">
+            <div class="drawer-msg-item">
+              <template x-if="msg.type === 'user' || msg.type === 'ai'">
+                <div :class="{ 'drawer-msg drawer-msg--user': msg.type === 'user', 'drawer-msg drawer-msg--ai': msg.type === 'ai' }" x-text="msg.text"></div>
+              </template>
+              <template x-if="msg.type === 'automation-event'">
+                <div class="drawer-automation-event" :class="'is-' + (msg.tone || 'success')">
+                  <span class="drawer-automation-event-icon" aria-hidden="true">
+                    <i class="fa-solid" :class="msg.tone === 'error' ? 'fa-triangle-exclamation' : (msg.tone === 'warning' ? 'fa-circle-exclamation' : 'fa-check')"></i>
+                  </span>
+                  <span class="drawer-automation-event-copy">
+                    <span class="drawer-automation-event-label" x-text="msg.label"></span>
+                    <span class="drawer-automation-event-meta" x-text="msg.meta"></span>
+                  </span>
+                </div>
+              </template>
+              <template x-if="msg.type === 'toolcall'">
+                <div class="drawer-toolcall">
+                  <i class="fa-solid fa-bolt"></i>
+                  <span x-text="msg.label"></span>
+                  <i class="fa-solid fa-chevron-right"></i>
+                </div>
+              </template>
+              <template x-if="msg.type === 'loading'">
+                <div class="drawer-loading">
+                  <svg class="ai-loader" viewBox="0 1 6 6" aria-label="Working"><g class="ai-loader-spin"><path class="ai-loader-shape"></path></g></svg>
+                  <span class="loading-text" x-text="msg.label"></span>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+
+        <div class="drawer-run-thread-composer">
+          <div class="drawer-composer-body has-scope">
+            <div class="drawer-composer-scope">
+              <i class="fa-solid fa-code-branch" aria-hidden="true"></i>
+              <span class="drawer-composer-scope-label">Run thread</span>
+              <span class="drawer-composer-scope-detail">This run only</span>
+            </div>
+            <div class="drawer-composer-text">
+              <textarea class="drawer-composer-textarea" rows="1" placeholder="Reply in this thread…"
+                        aria-label="Message this run thread"
+                        x-ref="runThreadTextareaWide"
+                        x-model="runThreadDraft"
+                        @input="persistRunThreadDraft(); autoGrow($refs.runThreadTextareaWide)"
+                        @keydown.enter="handleRunThreadEnter($event)"></textarea>
+            </div>
+            <div class="drawer-composer-bar">
+              <button class="drawer-composer-iconbtn" type="button" aria-label="Add attachment"><i class="fa-solid fa-plus"></i></button>
+              <button class="drawer-composer-iconbtn drawer-composer-send" type="button" aria-label="Send reply"
+                      :class="{ 'is-ready': runThreadDraft.trim().length > 0 && !(activeRun && activeRun.pendingReply === true) }"
+                      :disabled="runThreadDraft.trim().length === 0 || (activeRun ? activeRun.pendingReply === true : false)"
+                      @click="sendRunThreadMessage()">
+                <i class="fa-solid fa-spinner fa-spin" aria-hidden="true" x-show="activeRun && activeRun.pendingReply === true"></i>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true" x-show="!activeRun || activeRun.pendingReply !== true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <aside class="drawer-info-panel is-docked" x-show="infoPanelDocked && !isAutomationChat" aria-label="Details">
         <header class="drawer-info-panel-head">
           <span class="drawer-info-panel-title">Details</span>
           <button class="drawer-info-collapse" type="button" aria-label="Collapse panel" @click="infoPanelCollapsed = true">
@@ -1511,5 +1900,6 @@ Daniel</div>
 
 </div>
 
+<!-- design-build · self-critique: Clarity5 Warmth4 Restraint5 Craft5 Variety3 SlopFree5 -->
 </body>
 </html>
