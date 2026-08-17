@@ -1,0 +1,5 @@
+# macOS
+.DS_Store
+
+# Claude Code local machine state (permissions cache, local launch config)
+.claude/settings.local.json

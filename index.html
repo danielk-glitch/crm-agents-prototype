@@ -11,7 +11,9 @@
 <link rel="stylesheet" href="./crm-shell.css">
 <link rel="stylesheet" href="./touchpoint.css">
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./marketing.css">
 <script src="./app.js"></script>
+<script src="./marketing.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body>
@@ -139,7 +141,15 @@
         <span class="drawer-agents-divider" aria-hidden="true"></span>
         <div class="drawer-agents-group">
           <button class="drawer-agent-pill" type="button" :class="{ 'is-selected': activeAgent === 'isa' }" @click="activeAgent = 'isa'">ISA</button>
-          <button class="drawer-agent-pill" type="button" :class="{ 'is-selected': activeAgent === 'marketing' }" @click="activeAgent = 'marketing'">Marketing</button>
+          <!-- Badge counts posts awaiting approval, so the number is visible from any
+               agent tab rather than only once Marketing is open. -->
+          <button class="drawer-agent-pill drawer-agent-pill--marketing" type="button"
+                  :class="{ 'is-selected': activeAgent === 'marketing' }" @click="activeAgent = 'marketing'">
+            <span>Marketing</span>
+            <span class="mk-approval-badge" x-show="$store.marketing.approvalCount > 0"
+                  :aria-label="$store.marketing.approvalCount + ' posts waiting for approval'"
+                  x-text="$store.marketing.approvalCount"></span>
+          </button>
           <button class="drawer-agent-pill drawer-agent-pill--unhired" type="button" :class="{ 'is-selected': activeAgent === 'ops' }" @click="activeAgent = 'ops'">Ops</button>
         </div>
       </div>
@@ -729,9 +739,14 @@
           <div class="drawer-composer" x-show="!followup.active && !approvalV2.active" :class="{ 'is-generating': sendState === 'loading' }">
             <div class="drawer-composer-body">
               <div class="drawer-composer-text">
+                <!-- x-effect re-measures whenever the text changes OR the pane becomes
+                     visible again, so a prompt dropped in from another agent tab isn't
+                     left clipped to a single line. Reading both values is what
+                     subscribes the effect to them. -->
                 <textarea class="drawer-composer-textarea" rows="1" placeholder="Ask AI Coordinator anything…"
                           x-ref="composerTextarea"
                           x-model="composerText"
+                          x-effect="composerText; activeAgent; sidebarTab; autoGrow($refs.composerTextarea)"
                           @input="autoGrow($refs.composerTextarea)"
                           @keydown.enter="handleComposerEnter($event)"></textarea>
               </div>
@@ -1334,111 +1349,333 @@ Daniel</div>
         </div>
       </section>
     </div>
+    <!-- ============== Body: Marketing — Marketing Calendar ==============
+         Figma "Marketing Tab" (node 10845:27899). Single full-width column: the
+         design's "Marketing Side Panel" layer is hidden, so this body doesn't use
+         the sidebar + detail shell the other agent tabs share.
 
-    <!-- Body: Marketing (routine list + deliverable cards) -->
-    <div class="drawer-body" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }" x-show="activeAgent === 'marketing'">
-      <aside class="drawer-sidebar" :class="{ 'is-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed" aria-label="Marketing routines">
-        <div class="drawer-marketing-listhead">
-          <span class="drawer-marketing-listhead-title">Marketing Routines</span>
-          <span class="drawer-marketing-listhead-total">69 total</span>
-        </div>
+         Scope of this pass is the shell only — title, action buttons, calendar
+         toolbar, and the month grid. Day-cell contents (post elements, holiday
+         chips, the hover add affordance) and all button behaviour are deliberately
+         not wired; each is its own piece of work. -->
+    <div class="drawer-body" x-show="activeAgent === 'marketing'">
+      <section class="mk-tab" aria-label="Marketing calendar">
 
-        <div class="drawer-isa-search">
-          <i class="fa-solid fa-magnifying-glass"></i>
-          <span>Search triggers</span>
-        </div>
+        <header class="mk-tab-head">
+          <div class="mk-tab-titles">
+            <h2 class="mk-tab-title">Marketing Calendar</h2>
+            <p class="mk-tab-sub">Social media and blog posts created by both you and AI will appear here</p>
+          </div>
+          <div class="mk-tab-actions">
+            <a class="mk-iconbtn" href="settings-marketing.html" aria-label="Marketing settings" title="Marketing settings">
+              <i class="fa-solid fa-gear" aria-hidden="true"></i>
+            </a>
 
-        <ul class="drawer-marketing-list">
-          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-1'" :class="{ 'is-selected': selectedRoutineId === 'routine-1' }">
-            <span class="drawer-marketing-iconbox"><i class="fa-solid fa-house"></i><span class="drawer-marketing-badge">4</span></span>
-            <span class="drawer-marketing-body">
-              <span class="drawer-marketing-name">Listing Shenanigans</span>
-              <span class="drawer-marketing-trigger"><i class="fa-solid fa-bolt-lightning"></i> When listings go active</span>
-            </span>
-          </li>
-          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-2'" :class="{ 'is-selected': selectedRoutineId === 'routine-2' }">
-            <span class="drawer-marketing-iconbox"><i class="fa-solid fa-house"></i><span class="drawer-marketing-badge">2</span></span>
-            <span class="drawer-marketing-body">
-              <span class="drawer-marketing-name">Withdrawal Win-Back</span>
-              <span class="drawer-marketing-trigger"><i class="fa-solid fa-bolt-lightning"></i> When listings go inactive</span>
-            </span>
-          </li>
-          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-3'" :class="{ 'is-selected': selectedRoutineId === 'routine-3' }">
-            <span class="drawer-marketing-iconbox"><i class="fa-solid fa-arrows-rotate"></i><span class="drawer-marketing-badge">3</span></span>
-            <span class="drawer-marketing-body">
-              <span class="drawer-marketing-name">Monday Market Briefing</span>
-              <span class="drawer-marketing-trigger"><i class="fa-solid fa-calendar-week"></i> Every Mon · 9:00 AM</span>
-            </span>
-          </li>
-          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-4'" :class="{ 'is-selected': selectedRoutineId === 'routine-4' }">
-            <span class="drawer-marketing-iconbox"><i class="fa-solid fa-arrows-rotate"></i><span class="drawer-marketing-badge">1</span></span>
-            <span class="drawer-marketing-body">
-              <span class="drawer-marketing-name">Quarterly Farm Postcard</span>
-              <span class="drawer-marketing-trigger"><i class="fa-solid fa-calendar-week"></i> Every 1st of quarter</span>
-            </span>
-          </li>
-          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-5'" :class="{ 'is-selected': selectedRoutineId === 'routine-5' }">
-            <span class="drawer-marketing-datebox"><span>JUN</span><span>16</span></span>
-            <span class="drawer-marketing-body">
-              <span class="drawer-marketing-name">Client Anniversary Touch</span>
-              <span class="drawer-marketing-trigger"><i class="fa-solid fa-calendar-week"></i> Jun 16, 2026 · one-time</span>
-            </span>
-          </li>
-          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-6'" :class="{ 'is-selected': selectedRoutineId === 'routine-6' }">
-            <span class="drawer-marketing-datebox"><span>OCT</span><span>01</span></span>
-            <span class="drawer-marketing-body">
-              <span class="drawer-marketing-name">Fall Newsletter Send</span>
-              <span class="drawer-marketing-trigger"><i class="fa-solid fa-calendar-week"></i> Oct 1, 2025 · one-time</span>
-            </span>
-          </li>
-          <li class="drawer-marketing-row" @click="selectedRoutineId = 'routine-7'" :class="{ 'is-selected': selectedRoutineId === 'routine-7' }">
-            <span class="drawer-marketing-iconbox"><i class="fa-solid fa-house"></i><span class="drawer-marketing-badge">1</span></span>
-            <span class="drawer-marketing-body">
-              <span class="drawer-marketing-name">98052 Farm Campaign</span>
-              <span class="drawer-marketing-trigger"><i class="fa-solid fa-bolt-lightning"></i> Drafted by AI Coordinator</span>
-            </span>
-          </li>
-        </ul>
-      </aside>
+            <!-- Targets the Automations settings page. The specific in-page area for
+                 marketing automations isn't built yet, so this lands on the page and
+                 the #marketing-automations fragment is a placeholder anchor to fill in
+                 when that section exists. -->
+            <a class="mk-pill mk-pill--outline-ai" href="settings-automations.html#marketing-automations">Automate My Marketing</a>
 
-      <section class="drawer-chatpane" aria-label="Marketing routine detail">
-        <div class="drawer-marketing-headblock">
-          <div class="drawer-marketing-titlerow">
-            <button type="button" class="drawer-panel-toggle" aria-label="Toggle routine list panel" @click="sidebarCollapsed = !sidebarCollapsed">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M14 0H2C0.893333 0 0 0.893333 0 2V14C0 15.1067 0.893333 16 2 16H14C15.1067 16 16 15.1067 16 14V2C16 0.893333 15.1067 0 14 0ZM1.26667 14V2C1.26667 1.59333 1.59333 1.26667 2 1.26667H4.71333V14.7333H2C1.59333 14.7333 1.26667 14.4067 1.26667 14ZM14.7333 14C14.7333 14.4067 14.4067 14.7333 14 14.7333H5.98V1.26667H14C14.4067 1.26667 14.7333 1.59333 14.7333 2V14ZM9.44 7.9C9.4 7.93333 9.39333 7.97333 9.39333 8C9.39333 8.02667 9.4 8.06667 9.44 8.1L11.9667 10.34C12.2267 10.5733 12.2533 10.9733 12.02 11.2333C11.8933 11.3733 11.72 11.4467 11.5467 11.4467C11.4 11.4467 11.2467 11.3933 11.1267 11.2867L8.6 9.04667C8.3 8.78 8.12667 8.4 8.12667 8C8.12667 7.6 8.3 7.22 8.59333 6.95333L11.12 4.7C11.38 4.46667 11.78 4.48667 12.0133 4.75333C12.2467 5.01333 12.22 5.41333 11.96 5.64667L9.43333 7.9H9.44Z" fill="currentColor"/>
-              </svg>
+            <div class="mk-anchor" @click.outside="$store.marketing.closeMenu('newpost')">
+              <button type="button" class="mk-pill mk-pill--fill-ai"
+                      aria-haspopup="menu" :aria-expanded="$store.marketing.isMenuOpen('newpost')"
+                      @click="$store.marketing.toggleMenu('newpost')">
+                Create
+                <i class="fa-solid fa-chevron-down mk-pill-caret" aria-hidden="true"></i>
+              </button>
+
+              <div class="mk-pop mk-pop--menu mk-pop--right" role="menu" x-show="$store.marketing.isMenuOpen('newpost')" x-cloak
+                   x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end"
+                   x-transition:leave="qb-search-leave" x-transition:leave-start="qb-search-leave-start" x-transition:leave-end="qb-search-leave-end">
+                <!-- Both options hand off to the Coordinator: posts get built
+                     conversationally, so this opens a fresh chat with a starter prompt
+                     in the composer rather than sending it — the user can edit it
+                     before committing. -->
+                <template x-for="opt in $store.marketing.newPostOptions" :key="opt.id">
+                  <button type="button" class="mk-menu-item" role="menuitem"
+                          @click="$store.marketing.closeMenu('newpost'); activeAgent = 'coordinator'; startNewChat(); useSuggestion(opt.prompt)"
+                          x-text="opt.label"></button>
+                </template>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="mk-cal-toolbar">
+          <div class="mk-cal-toolbar-left">
+            <div class="mk-cal-nav">
+              <button type="button" class="mk-cal-navbtn" aria-label="Previous month">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="mk-cal-navbtn" aria-label="Next month">
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <!-- Week view shows a plain date range instead: there's no week picker,
+                 so the label isn't a trigger and carries no caret. -->
+            <span class="mk-cal-range" x-show="$store.marketing.isWeekScope"
+                  x-text="$store.marketing.weekRangeLabel"></span>
+
+            <div class="mk-anchor" x-show="!$store.marketing.isWeekScope" @click.outside="$store.marketing.closeMenu('date')">
+              <button type="button" class="mk-cal-month"
+                      aria-haspopup="dialog" :aria-expanded="$store.marketing.isMenuOpen('date')"
+                      @click="$store.marketing.toggleMenu('date')">
+                <span x-text="$store.marketing.monthLabel"></span>
+                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+              </button>
+
+              <!-- Date selector. Year steps live; picking a month highlights but does
+                   not move the grid yet. -->
+              <div class="mk-pop mk-pop--date" role="dialog" aria-label="Choose month and year"
+                   x-show="$store.marketing.isMenuOpen('date')" x-cloak
+                   x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end"
+                   x-transition:leave="qb-search-leave" x-transition:leave-start="qb-search-leave-start" x-transition:leave-end="qb-search-leave-end">
+                <div class="mk-datepick-head">
+                  <button type="button" class="mk-datepick-step" aria-label="Previous year"
+                          @click="$store.marketing.stepPickerYear(-1)">
+                    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                  </button>
+                  <span class="mk-datepick-year" x-text="$store.marketing.pickerYear"></span>
+                  <button type="button" class="mk-datepick-step" aria-label="Next year"
+                          @click="$store.marketing.stepPickerYear(1)">
+                    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <div class="mk-datepick-months">
+                  <template x-for="(m, i) in $store.marketing.monthsShort" :key="m">
+                    <button type="button" class="mk-datepick-month"
+                            :class="{ 'is-selected': $store.marketing.isPickedMonth(i) }"
+                            :aria-current="$store.marketing.isPickedMonth(i) ? 'true' : 'false'"
+                            x-text="m"></button>
+                  </template>
+                </div>
+              </div>
+            </div>
+
+            <div class="mk-cal-scope" role="group" aria-label="Calendar view">
+              <button type="button" :class="{ 'is-active': $store.marketing.calendarScope === 'month' }"
+                      :aria-pressed="$store.marketing.calendarScope === 'month'"
+                      @click="$store.marketing.setScope('month')">Month</button>
+              <button type="button" :class="{ 'is-active': $store.marketing.calendarScope === 'week' }"
+                      :aria-pressed="$store.marketing.calendarScope === 'week'"
+                      @click="$store.marketing.setScope('week')">Week</button>
+            </div>
+          </div>
+
+          <div class="mk-cal-toolbar-right mk-anchor" @click.outside="$store.marketing.closeMenu('filter')">
+            <button type="button" class="mk-cal-filter"
+                    aria-haspopup="dialog" :aria-expanded="$store.marketing.isMenuOpen('filter')"
+                    @click="$store.marketing.toggleMenu('filter')">
+              Filter
+              <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
             </button>
-            <span class="drawer-marketing-title" x-text="activeRoutine ? activeRoutine.name : 'Routine'"></span>
-          </div>
-          <p class="drawer-marketing-desc" x-text="activeRoutine ? activeRoutine.description : ''"></p>
-          <div class="drawer-marketing-fires">
-            <span>Fires when:</span>
-            <i :class="activeRoutine && activeRoutine.triggerIcon === 'calendar' ? 'fa-solid fa-calendar-week' : 'fa-solid fa-bolt-lightning'"></i>
-            <span x-text="activeRoutine ? activeRoutine.triggerText : ''"></span>
+
+            <!-- Type filters drive `activeTypes`, which the day cells will read once
+                 post elements land. Holiday regions are wired to state but not applied
+                 to the grid — holidays aren't in the calendar data yet. -->
+            <div class="mk-pop mk-pop--filter mk-pop--right" role="dialog" aria-label="Calendar filters"
+                 x-show="$store.marketing.isMenuOpen('filter')" x-cloak
+                 x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end"
+                 x-transition:leave="qb-search-leave" x-transition:leave-start="qb-search-leave-start" x-transition:leave-end="qb-search-leave-end">
+              <div class="mk-filter-group">
+                <span class="mk-filter-group-title">Type</span>
+                <div class="mk-filter-options">
+                  <template x-for="opt in $store.marketing.postTypeFilters" :key="opt.key">
+                    <label class="mk-check">
+                      <input type="checkbox" :checked="$store.marketing.activeTypes.includes(opt.key)"
+                             @change="$store.marketing.toggleType(opt.key)">
+                      <span class="mk-check-box">
+                        <i class="fa-solid" :class="$store.marketing.activeTypes.includes(opt.key) ? 'fa-square-check' : 'fa-square'" aria-hidden="true"></i>
+                      </span>
+                      <span x-text="opt.label"></span>
+                    </label>
+                  </template>
+                </div>
+              </div>
+
+              <div class="mk-filter-group">
+                <span class="mk-filter-group-title">Holidays</span>
+                <div class="mk-filter-options">
+                  <template x-for="opt in $store.marketing.holidayFilters" :key="opt.key">
+                    <label class="mk-check">
+                      <input type="checkbox" :checked="$store.marketing.activeHolidayRegions.includes(opt.key)"
+                             @change="$store.marketing.toggleHolidayRegion(opt.key)">
+                      <span class="mk-check-box">
+                        <i class="fa-solid" :class="$store.marketing.activeHolidayRegions.includes(opt.key) ? 'fa-square-check' : 'fa-square'" aria-hidden="true"></i>
+                      </span>
+                      <span x-text="opt.label"></span>
+                    </label>
+                  </template>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="drawer-marketing-cards">
-          <template x-for="(card, idx) in (activeRoutine ? activeRoutine.cards : [])" :key="idx">
-            <div class="drawer-marketing-card">
-              <div class="drawer-marketing-card-address">
-                <p x-text="card.address"></p>
-                <p x-text="card.subtitle"></p>
+        <!-- Month view -->
+        <div class="mk-cal" x-show="!$store.marketing.isWeekScope">
+          <div class="mk-cal-row" role="row">
+            <template x-for="wd in $store.marketing.weekdays" :key="wd">
+              <div class="mk-cal-wd" role="columnheader" x-text="wd"></div>
+            </template>
+          </div>
+
+          <div class="mk-cal-row">
+            <template x-for="(cell, idx) in $store.marketing.calendarCells" :key="cell.key">
+              <!-- Background keys off `isPast`, the numeral off past-or-out-of-month —
+                   two separate conditions in the design. -->
+              <div class="mk-cal-day" :class="{ 'is-past': cell.isPast }">
+                <div class="mk-day-toprow">
+                  <span class="mk-cal-daynum"
+                        :class="{ 'is-today': cell.isToday, 'is-dim': cell.isPast || !cell.inMonth }"
+                        x-text="cell.day"></span>
+
+                  <!-- Hover affordance, today and future only — there's no scheduling
+                       a post into the past. The menu lives inside this wrapper so it
+                       hangs off the button rather than the bottom of the cell. -->
+                  <div class="mk-day-addwrap" x-show="$store.marketing.canCreateOn(cell)"
+                       @click.outside="$store.marketing.isDayMenuOpen(cell) && $store.marketing.closeMenu('daynew')">
+                    <button type="button" class="mk-day-add"
+                            :class="{ 'is-active': $store.marketing.isDayMenuOpen(cell) }"
+                            :aria-label="'Create a post on ' + cell.day"
+                            aria-haspopup="menu" :aria-expanded="$store.marketing.isDayMenuOpen(cell)"
+                            @click="$store.marketing.openDayMenu(cell)">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    </button>
+
+                    <!-- Same two options as the Create button. Right-aligns in the last
+                         two columns so it stays inside the drawer. -->
+                    <template x-if="$store.marketing.isDayMenuOpen(cell)">
+                      <div class="mk-pop mk-pop--menu mk-pop--day" role="menu"
+                           :class="{ 'is-flipped': idx % 7 >= 5 }"
+                           x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end">
+                        <template x-for="opt in $store.marketing.newPostOptions" :key="opt.id">
+                          <button type="button" class="mk-menu-item" role="menuitem"
+                                  @click="activeAgent = 'coordinator'; startNewChat(); useSuggestion($store.marketing.dayPrompt(opt.id, cell)); $store.marketing.closeMenu('daynew')"
+                                  x-text="opt.label"></button>
+                        </template>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+
+                <!-- Holiday tile first, then posts in time order. -->
+                <div class="mk-day-items" x-show="$store.marketing.hasContent(cell)">
+                  <template x-if="$store.marketing.holidayFor(cell)">
+                    <div class="mk-holiday">
+                      <!-- calendar-star is Font Awesome Pro, so it isn't in the Free
+                           build this project loads — this is the exported asset. -->
+                      <span class="mk-holiday-icon" aria-hidden="true">
+                        <img src="assets/icon-calendar-star.svg" alt="" width="10.5" height="12">
+                      </span>
+                      <span class="mk-holiday-label"
+                            x-text="$store.marketing.holidayFor(cell)"
+                            :title="$store.marketing.holidayFor(cell)"></span>
+                    </div>
+                  </template>
+
+                  <template x-for="post in $store.marketing.postsFor(cell)" :key="post.id">
+                    <!-- .is-ai swaps the border to turquoise; .is-approval replaces it
+                         with the animated gradient. -->
+                    <div class="mk-post"
+                         :class="{ 'is-ai': post.byAi, 'is-approval': post.status === 'approval' }"
+                         :title="post.text">
+                      <div class="mk-post-rows">
+                        <div class="mk-post-tags">
+                          <span class="mk-type" :class="'mk-type--' + post.type"
+                                :aria-label="post.type === 'blog' ? 'Blog post' : 'Social post'">
+                            <i class="fa-solid" :class="$store.marketing.typeIcon(post.type)" aria-hidden="true"></i>
+                          </span>
+                          <span class="mk-status" :class="'mk-status--' + post.status">
+                            <span x-text="$store.marketing.statusLabel(post.status)"></span>
+                            <!-- hand-wave is Font Awesome Pro; exported asset instead. -->
+                            <img class="mk-status-icon" src="assets/icon-hand-wave.svg" alt=""
+                                 width="8" height="8" x-show="post.status === 'approval'">
+                          </span>
+                        </div>
+                        <div class="mk-post-meta">
+                          <span class="mk-post-time" x-text="post.time"></span>
+                          <img class="mk-post-thumb" :src="post.thumb" alt="" x-show="post.thumb">
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
               </div>
-              <div class="drawer-marketing-card-divider"></div>
-              <div class="drawer-marketing-card-rollup">
-                <span>Included Deliverables</span>
-                <p x-text="card.deliverables"></p>
+            </template>
+          </div>
+        </div>
+
+        <!-- Week view -->
+        <div class="mk-week" x-show="$store.marketing.isWeekScope">
+          <template x-for="(cell, idx) in $store.marketing.weekCells" :key="cell.key">
+            <div class="mk-week-col" :class="{ 'is-past': cell.isPast }">
+              <!-- In week view the add button lives in the column header, top-right —
+                   but hovering anywhere in the column reveals it (see the
+                   .mk-week-col:hover rule). -->
+              <div class="mk-week-colhead">
+                <div class="mk-week-colhead-dates">
+                  <span class="mk-week-wd" x-text="cell.weekdayShort"></span>
+                  <span class="mk-week-daynum"
+                        :class="{ 'is-today': cell.isToday, 'is-dim': cell.isPast }"
+                        x-text="cell.day"></span>
+                </div>
+
+                <div class="mk-day-addwrap" x-show="$store.marketing.canCreateOn(cell)"
+                     @click.outside="$store.marketing.isDayMenuOpen(cell) && $store.marketing.closeMenu('daynew')">
+                  <button type="button" class="mk-day-add"
+                          :class="{ 'is-active': $store.marketing.isDayMenuOpen(cell) }"
+                          :aria-label="'Create a post on ' + cell.weekdayShort + ' ' + cell.day"
+                          aria-haspopup="menu" :aria-expanded="$store.marketing.isDayMenuOpen(cell)"
+                          @click="$store.marketing.openDayMenu(cell)">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                  </button>
+
+                  <template x-if="$store.marketing.isDayMenuOpen(cell)">
+                    <div class="mk-pop mk-pop--menu mk-pop--day" role="menu"
+                         :class="{ 'is-flipped': idx >= 5 }"
+                         x-transition:enter="qb-search-enter" x-transition:enter-start="qb-search-enter-start" x-transition:enter-end="qb-search-enter-end">
+                      <template x-for="opt in $store.marketing.newPostOptions" :key="opt.id">
+                        <button type="button" class="mk-menu-item" role="menuitem"
+                                @click="$store.marketing.closeMenu('daynew'); activeAgent = 'coordinator'; startNewChat(); useSuggestion($store.marketing.dayPrompt(opt.id, cell))"
+                                x-text="opt.label"></button>
+                      </template>
+                    </div>
+                  </template>
+                </div>
               </div>
-              <div class="drawer-marketing-card-divider"></div>
-              <div class="drawer-marketing-card-meta">
-                <span><i class="fa-regular fa-calendar"></i> <span x-text="'Target: ' + card.target"></span></span>
-                <span class="drawer-marketing-card-by" x-text="'By ' + card.by"></span>
+              <div class="mk-week-colbody">
+                <div class="mk-wpost-stack">
+                  <template x-for="post in $store.marketing.postsFor(cell)" :key="post.id">
+                    <div class="mk-wpost"
+                         :class="{ 'is-ai': post.byAi, 'is-approval': post.status === 'approval' }">
+                      <img class="mk-wpost-media" :src="post.thumb" alt="" x-show="post.thumb">
+                      <div class="mk-wpost-body">
+                        <div class="mk-post-tags">
+                          <span class="mk-type" :class="'mk-type--' + post.type"
+                                :aria-label="post.type === 'blog' ? 'Blog post' : 'Social post'">
+                            <i class="fa-solid" :class="$store.marketing.typeIcon(post.type)" aria-hidden="true"></i>
+                          </span>
+                          <span class="mk-status" :class="'mk-status--' + post.status">
+                            <span x-text="$store.marketing.statusLabel(post.status)"></span>
+                            <img class="mk-status-icon" src="assets/icon-hand-wave.svg" alt=""
+                                 width="8" height="8" x-show="post.status === 'approval'">
+                          </span>
+                        </div>
+                        <span class="mk-wpost-time" x-text="post.time"></span>
+                        <!-- Caption for social, headline for blog — both live in `text`. -->
+                        <p class="mk-wpost-text" x-text="post.text" :title="post.text"></p>
+                      </div>
+                    </div>
+                  </template>
+                </div>
               </div>
             </div>
           </template>
         </div>
+
       </section>
     </div>
 

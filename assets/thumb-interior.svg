@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="Listing interior, living room">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3EFE7"/>
+      <stop offset="1" stop-color="#E4DED2"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="200" fill="url(#wall)"/>
+  <rect y="150" width="320" height="50" fill="#B58A5F"/>
+  <rect y="150" width="320" height="5" fill="#9C7550"/>
+  <rect x="30" y="34" width="72" height="58" rx="2" fill="#CFE3EC"/>
+  <rect x="30" y="34" width="72" height="58" rx="2" fill="none" stroke="#FBFAF7" stroke-width="5"/>
+  <rect x="196" y="42" width="46" height="34" rx="2" fill="#EDE6D8" stroke="#C9BCA4" stroke-width="3"/>
+  <rect x="252" y="52" width="30" height="24" rx="2" fill="#EDE6D8" stroke="#C9BCA4" stroke-width="3"/>
+  <ellipse cx="160" cy="176" rx="130" ry="20" fill="#D9C7AC"/>
+  <rect x="34" y="104" width="128" height="42" rx="8" fill="#9AA6AE"/>
+  <rect x="34" y="96" width="128" height="16" rx="8" fill="#AAB6BE"/>
+  <rect x="44" y="88" width="26" height="20" rx="4" fill="#3A4A63"/>
+  <rect x="76" y="88" width="26" height="20" rx="4" fill="#E8C468"/>
+  <rect x="196" y="112" width="92" height="34" rx="4" fill="#FBFAF7"/>
+  <rect x="196" y="112" width="92" height="6" rx="3" fill="#E6E0D4"/>
+  <ellipse cx="176" cy="140" rx="34" ry="9" fill="#C09A6B"/>
+  <rect x="173" y="128" width="6" height="14" fill="#A8814F"/>
+  <ellipse cx="176" cy="128" rx="30" ry="8" fill="#CBA778"/>
+  <rect x="290" y="96" width="6" height="52" fill="#8C6F4E"/>
+  <circle cx="293" cy="88" r="18" fill="#5C8A55"/>
+  <circle cx="280" cy="100" r="12" fill="#6D9C63"/>
+</svg>

@@ -2106,6 +2106,11 @@ button, input, select, textarea {
   resize: none;
   min-height: 20px;
   max-height: 160px;
+  /* Grow with the content in layout rather than by measuring scrollHeight in JS.
+     A measured approach reports 0 while the chat pane is hidden — which pinned the
+     box to one line and clipped longer text arriving from another agent tab.
+     autoGrow() defers to this whenever the browser supports it. */
+  field-sizing: content;
   padding: 0;
   font-family: inherit;
   font-size: 14px;

@@ -1022,8 +1022,17 @@ function app() {
       });
     },
 
+    // CSS field-sizing handles this in layout (see .drawer-composer-textarea), which
+    // is the only approach that works when the composer is measured while hidden —
+    // scrollHeight reads 0 then, which used to pin the box to one line and clip any
+    // longer text handed in from another agent tab. Clear the inline height so the
+    // stylesheet wins, and keep the measured path for browsers without support.
     autoGrow(el) {
       if (!el) return;
+      if (window.CSS && CSS.supports && CSS.supports('field-sizing', 'content')) {
+        if (el.style.height) el.style.height = '';
+        return;
+      }
       el.style.height = 'auto';
       el.style.height = Math.min(el.scrollHeight, 160) + 'px';
     },
