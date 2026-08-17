@@ -33,6 +33,19 @@
   /* Same stops at the steeper angle the design uses on the header badge. */
   --mk-ai-ramp-badge: linear-gradient(47.77deg,
     var(--mk-ai-1) 0%, var(--mk-ai-2) 38.462%, var(--mk-ai-3) 79.808%, var(--mk-ai-4) 100%);
+
+  /* Post modal. The critical trio has no crm-shell equivalent — the project's
+     --critical (#FA423C) is the bright content red, while the error banner uses the
+     design system's darker set: container/critical-dark ground, stroke/critical-light
+     edge, content/critical-dark text, element/critical-dark icon. */
+  --mk-critical-bg: #FAE6E6;
+  --mk-critical-border: #FAC5C3;
+  --mk-critical-text: #A81E19;
+  --mk-critical-icon: #E5342E;
+  /* content/ai-disabled — the unfilled carousel dot. */
+  --mk-ai-disabled: #D8C8FA;
+  --mk-modal-shadow: 0 1px 12px 5px rgba(51, 51, 51, .25);
+  --mk-card-shadow: 0 2px 8px 0 rgba(213, 213, 213, .5);
 }
 
 /* ---------- Approval count badge ----------
@@ -663,8 +676,26 @@
   border-radius: 4px;
   background: var(--primary);
   overflow: hidden;
-  /* Not interactive yet — opening a post is its own piece of work, so no cursor
-     affordance that would promise something that doesn't happen. */
+}
+
+/* ---------- Card as a control ----------
+   Both card sizes open the preview modal. They're divs with role="button" rather
+   than <button>s because a button can't legally contain the card's block content,
+   and the cards sit inside a hover-to-reveal column that already owns its own
+   focusable add button. */
+.mk-post,
+.mk-wpost {
+  cursor: pointer;
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+.mk-post:hover,
+.mk-wpost:hover { box-shadow: var(--mk-card-shadow); }
+.mk-post:active,
+.mk-wpost:active { transform: scale(.995); }
+.mk-post:focus-visible,
+.mk-wpost:focus-visible {
+  outline: 2px solid var(--ai);
+  outline-offset: 1px;
 }
 
 .mk-post-rows {
@@ -975,4 +1006,519 @@
 @container mk-tab (max-width: 560px) {
   .mk-cal-toolbar { flex-wrap: wrap; gap: 10px; }
   .mk-cal-toolbar-right { width: 100%; display: flex; justify-content: flex-end; }
+}
+
+/* ===========================================================================
+   Post preview modal
+   ===========================================================================
+   Implements Figma "Social media modals" (10909:12954) and "Blog post modals"
+   (10909:15297) — fifteen frames served by one component; see the postFooter /
+   postIsPerPlatform notes in marketing.js for how the matrix collapses.
+
+   Mounted as a sibling of .drawer-panel rather than inside the Marketing tab: the
+   drawer is position:fixed at z-index 100 and the modal is 1000px wide against a
+   960px drawer, so it has to escape the drawer to sit over the whole app — which
+   is also what the full-bleed scrim in the design implies. */
+.mk-modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  /* minmax(0, 1fr) rather than the implicit auto track: an auto track sizes to the
+     modal's 1000px max-content and then the modal's own max-width: 100% resolves
+     against that track, so it never clamps and the modal overflows a narrower
+     viewport. Pinning the track to the container's width makes max-width bite. */
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 24px;
+  background: rgba(51, 51, 51, .55);
+  overflow-y: auto;
+}
+/* The scrim and modal are mounted by x-if, so they animate on insert with plain CSS
+   rather than an Alpine transition — see the x-if note in index.html for why.
+   Closing is instant, the same as the popovers in this file.
+   Deliberately no `both` fill mode: with it, an animation that is frozen or never
+   runs — a background tab pauses the document timeline — holds the `from` keyframe
+   and the modal stays at opacity 0, invisible. Without a fill mode the resting state
+   is the element's own style, so the worst case is an un-animated open. */
+.mk-modal-scrim { animation: mk-scrim-in .15s ease; }
+@keyframes mk-scrim-in { from { opacity: 0; } }
+.mk-modal { animation: mk-modal-in .18s var(--easing); }
+@keyframes mk-modal-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .mk-modal-scrim, .mk-modal { animation: none; }
+}
+
+.mk-modal {
+  position: relative;
+  width: 1000px;
+  /* The design is a fixed 1000px frame. Below that the modal shrinks to the
+     viewport instead of overflowing it — the drawer resizes to 480px, and this can
+     be opened at any of those widths. */
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 32px 24px;
+  border-radius: 8px;
+  background: var(--primary);
+  box-shadow: var(--mk-modal-shadow);
+  /* Tall variants (Post Performance is 756px) stay inside the viewport. The body
+     scrolls, not the modal, so the title and the footer actions stay put — and the
+     modal itself must not scroll, or both would.
+     This is also what keeps the footer off the content: .mk-modal-body needs
+     min-height: 0 to be allowed to scroll, and min-height: 0 without an overflow of
+     its own let it shrink under its content and bleed straight over the footer. */
+  max-height: calc(100vh - 48px);
+  overflow: hidden;
+}
+
+/* ---------- Header ---------- */
+.mk-modal-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 0 8px;
+  flex-shrink: 0;
+}
+.mk-modal-headrow {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  width: 100%;
+}
+/* Headline-1: Open Sans 28/36 regular. */
+.mk-modal-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 36px;
+  color: var(--text);
+}
+.mk-modal-sub {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--text-light);
+}
+.mk-modal-x {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 1000px;
+  background: var(--stroke);
+  color: var(--text);
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.mk-modal-x:hover { background: var(--stroke-dark); color: var(--text-dark); }
+
+/* ---------- Body ---------- */
+.mk-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  align-items: flex-start;
+  padding: 8px;
+  /* Only this region scrolls; see the .mk-modal note. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  width: 100%;
+}
+/* Content column + 250px media rail. Wraps under the narrow-drawer breakpoint. */
+.mk-modal-cols {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  width: 100%;
+}
+.mk-modal-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Label/value pairs — Subtitle-M label over Body-M value. */
+.mk-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mk-field-row { display: flex; gap: 16px; align-items: flex-start; width: 100%; }
+.mk-field-row > .mk-field { flex: 1; }
+.mk-field-label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text);
+}
+/* Bold rather than semibold inside the per-platform card, matching the design's
+   Subtitle-M-Bold there. */
+.mk-modal-pcard .mk-field-label { font-weight: 700; }
+.mk-field-value {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Publishing To — one row per connected account. */
+.mk-pubrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+}
+.mk-pubrow i {
+  flex-shrink: 0;
+  width: 16px;
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
+}
+
+/* ---------- Error banner ---------- */
+.mk-modal-error {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--mk-critical-border);
+  border-radius: 4px;
+  background: var(--mk-critical-bg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--mk-critical-text);
+}
+.mk-modal-error i {
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--mk-critical-icon);
+}
+.mk-modal-error p { margin: 0; }
+
+/* ---------- Per-platform card ----------
+   A bordered card whose top edge is a tab strip of platform icons. The selected tab
+   is white with a right border and the card shadow; the rest sit under a shared
+   bottom border, which is what makes the active one read as lifted out of the strip. */
+.mk-modal-pcard {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--stroke);
+  border-radius: 4px;
+  background: var(--primary);
+  overflow: hidden;
+}
+.mk-ptabs {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+.mk-ptab {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px 24px;
+  border: 0;
+  border-bottom: 1px solid var(--stroke);
+  background: none;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--text-light);
+  cursor: pointer;
+  transition: color .15s ease, background .15s ease;
+}
+.mk-ptab:hover { color: var(--text); background: var(--accent); }
+.mk-ptab.is-active {
+  border-bottom-color: transparent;
+  border-right: 1px solid var(--stroke);
+  background: var(--primary);
+  box-shadow: var(--mk-card-shadow);
+  /* Brand color comes from the platform, set inline. */
+  color: var(--mk-ptab-color, var(--ai));
+}
+.mk-ptab i { display: block; }
+/* Closes the strip's bottom border across the leftover space to the right. */
+.mk-ptabs-fill {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.mk-modal-pbody { padding: 24px; }
+.mk-modal-pcols {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  width: 100%;
+}
+.mk-modal-pmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ---------- Media rail ---------- */
+.mk-media-wrap {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+.mk-media {
+  position: relative;
+  width: 250px;
+  height: 250px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.mk-media-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Above the image, which is absolutely positioned to fill the frame. */
+.mk-media-nav {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 1000px;
+  background: var(--stroke);
+  color: var(--text);
+  font-size: 8px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: .9;
+  transition: opacity .15s ease, background .15s ease;
+}
+.mk-media-nav:hover { opacity: 1; background: var(--stroke-dark); }
+.mk-media-dots { display: flex; gap: 8px; align-items: center; }
+.mk-media-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 100px;
+  background: var(--mk-ai-disabled);
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.mk-media-dot.is-active { background: var(--ai); }
+
+/* ---------- Blog content ---------- */
+.mk-blog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--text);
+}
+.mk-blog-body p { margin: 0; }
+/* Button-S: 11px bold uppercase, AI purple. */
+.mk-textbtn {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-transform: uppercase;
+  color: var(--ai);
+  cursor: pointer;
+}
+.mk-textbtn:hover { color: var(--ai-darker); }
+.mk-textbtn i { font-size: 8px; }
+
+/* ---------- Stats (Post Performance) ----------
+   Fixed-width tiles that wrap, not a stretch grid. The design lays five tiles out
+   3-then-2, which is what a 150px tile does on its own at the card's content width —
+   an auto-fit grid instead stretched them to fill and put four on the first row. */
+.mk-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.mk-stat {
+  flex: 0 0 150px;
+  padding: 12px;
+  border-radius: 4px;
+  background: var(--backdrop);
+}
+/* Headline-2: 18/24 bold. */
+.mk-stat-num {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--text);
+}
+.mk-stat-label {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-light);
+}
+
+/* ---------- Pages list ---------- */
+.mk-pagerow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+}
+.mk-pagerow-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+/* Subtitle-S sized pills, smaller than the footer buttons. */
+.mk-pagebtn {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 9999px;
+  background: var(--mk-subtle);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s ease, border-color .15s ease;
+}
+.mk-pagebtn:hover { background: var(--stroke); }
+.mk-pagebtn--ai {
+  border-color: var(--ai);
+  background: var(--primary);
+  color: var(--ai-dark);
+}
+.mk-pagebtn--ai:hover { background: var(--ai-lighter); }
+.mk-pagebtn i { font-size: 10px; }
+.mk-page-deleted {
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--critical);
+}
+
+/* ---------- Footer ---------- */
+.mk-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0 8px;
+  flex-shrink: 0;
+}
+.mk-modal-ctas { display: flex; gap: 8px; align-items: center; }
+/* The design system's pill "AI Button" in its three footer weights: subtle
+   (Close / Delete / Archive), outlined (Edit), and filled (the primary action). */
+.mk-btn {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: var(--mk-subtle);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.mk-btn:hover { background: var(--stroke); }
+.mk-btn--outline {
+  border-color: var(--ai);
+  background: var(--primary);
+  color: var(--ai-dark);
+}
+.mk-btn--outline:hover { background: var(--ai-lighter); }
+.mk-btn--primary {
+  border-color: var(--ai-dark);
+  background: var(--ai-dark);
+  color: #fff;
+}
+.mk-btn--primary:hover { background: var(--ai-darker); border-color: var(--ai-darker); }
+.mk-btn i { font-size: 12px; }
+
+/* The Edit split-button's menu opens upward — the footer is at the modal's bottom
+   edge, so a downward .mk-pop would land outside the modal. */
+.mk-pop--editmenu {
+  top: auto;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: 180px;
+  border-radius: 4px;
+  padding: 0;
+  overflow: hidden;
+  transform-origin: bottom left;
+}
+
+/* ---------- Narrow ----------
+   Keyed off the viewport, not the drawer's container: the modal escapes the drawer,
+   so the drawer's width no longer constrains it. Below 900px the 250px media rail
+   and the content column stop fitting side by side. */
+@media (max-width: 900px) {
+  .mk-modal { gap: 24px; padding: 24px 16px; }
+  /* Stretch, not flex-start: once the direction is column, align-items governs width,
+     and flex-start collapses the content column and the per-platform card to their
+     content width instead of filling the modal. */
+  .mk-modal-cols,
+  .mk-modal-pcols {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mk-media-wrap { align-self: center; }
+  .mk-modal-title { font-size: 22px; line-height: 28px; }
+  .mk-modal-pbody { padding: 16px; }
+  .mk-ptab { padding: 12px 16px; }
+}
+@media (max-width: 560px) {
+  .mk-modal-foot { flex-direction: column-reverse; align-items: stretch; }
+  .mk-modal-ctas { justify-content: flex-end; }
+  .mk-media, .mk-media-img { width: 100%; max-width: 250px; }
 }

@@ -1579,10 +1579,17 @@ Daniel</div>
                   <template x-for="post in $store.marketing.postsFor(cell)" :key="post.id">
                     <!-- .is-approval swaps the neutral border for the animated gradient.
                          Nothing else does — an AI-authored post that isn't awaiting
-                         approval looks the same as a human-authored one. -->
+                         approval looks the same as a human-authored one.
+                         Opens the preview modal; .stop keeps the click off the day
+                         cell, which has its own add-a-post affordance. -->
                     <div class="mk-post"
                          :class="{ 'is-approval': post.status === 'approval' }"
-                         :title="post.text">
+                         :title="post.text"
+                         role="button" tabindex="0"
+                         :aria-label="'Open ' + $store.marketing.statusLabel(post.status) + ' ' + post.type + ' post'"
+                         @click.stop="$store.marketing.openPost(post)"
+                         @keydown.enter.prevent.stop="$store.marketing.openPost(post)"
+                         @keydown.space.prevent.stop="$store.marketing.openPost(post)">
                       <div class="mk-post-rows">
                         <div class="mk-post-tags">
                           <span class="mk-type" :class="'mk-type--' + post.type"
@@ -1651,7 +1658,12 @@ Daniel</div>
                 <div class="mk-wpost-stack">
                   <template x-for="post in $store.marketing.postsFor(cell)" :key="post.id">
                     <div class="mk-wpost"
-                         :class="{ 'is-approval': post.status === 'approval' }">
+                         :class="{ 'is-approval': post.status === 'approval' }"
+                         role="button" tabindex="0"
+                         :aria-label="'Open ' + $store.marketing.statusLabel(post.status) + ' ' + post.type + ' post'"
+                         @click.stop="$store.marketing.openPost(post)"
+                         @keydown.enter.prevent.stop="$store.marketing.openPost(post)"
+                         @keydown.space.prevent.stop="$store.marketing.openPost(post)">
                       <img class="mk-wpost-media" :src="post.thumb" alt="" x-show="post.thumb">
                       <div class="mk-wpost-body">
                         <div class="mk-post-tags">
@@ -1746,6 +1758,292 @@ Daniel</div>
       </section>
     </div>
   </aside>
+
+  <!-- ============================================================
+       Post preview modal — Figma social modals (10909:12954) and blog
+       modals (10909:15297).
+
+       Sits outside the drawer on purpose: the drawer is fixed at z-index 100
+       and 960px wide, and this is a 1000px modal over a full-bleed scrim, so
+       it has to cover the whole app rather than live inside the tab.
+
+       One component serves all fifteen frames. Three bodies (social global,
+       social per-platform, blog), an error banner on the error status, and a
+       footer that varies by status — see marketing.js for how the matrix
+       collapses (draft ≡ scheduled; social published is the same drawing in
+       both editing modes).
+       ============================================================ -->
+  <!-- x-if rather than x-show: x-show sets an inline display and, paired with a
+       transition on this element, deadlocked before clearing it — leaving a
+       transparent full-page overlay that still swallowed clicks. x-if adds and
+       removes the whole subtree, so there's no inline display to get stuck, and the
+       fade is a CSS animation on .mk-modal-scrim instead of an Alpine transition. -->
+  <template x-if="$store.marketing.isPostOpen">
+    <div class="mk-modal-scrim"
+         @click.self="$store.marketing.closePost()"
+         @keydown.escape.window="$store.marketing.closePost()">
+      <div class="mk-modal" role="dialog" aria-modal="true" aria-labelledby="mkModalTitle"
+           x-data="{ post: $store.marketing.activePost }">
+
+        <!-- Header -->
+        <div class="mk-modal-head">
+          <div class="mk-modal-headrow">
+            <h2 class="mk-modal-title" id="mkModalTitle" x-text="$store.marketing.postModalTitle"></h2>
+            <button type="button" class="mk-modal-x" aria-label="Close"
+                    @click="$store.marketing.closePost()">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+          <p class="mk-modal-sub" x-show="$store.marketing.postModalSubtitle"
+             x-text="$store.marketing.postModalSubtitle"></p>
+        </div>
+
+        <!-- Body -->
+        <div class="mk-modal-body">
+
+          <!-- Failed to publish. Only status that shows this. -->
+          <div class="mk-modal-error" x-show="$store.marketing.postShowsError" role="alert">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <p x-text="$store.marketing.postErrorMessage"></p>
+          </div>
+
+          <!-- ---- Body A: social, global editing ----
+               One caption and one media set for every platform, so the platforms
+               are just a list and the caption sits at full width. -->
+          <template x-if="post.type === 'social' && !$store.marketing.postIsPerPlatform">
+            <div class="mk-modal-cols">
+              <div class="mk-modal-main">
+                <div class="mk-field-row">
+                  <div class="mk-field">
+                    <p class="mk-field-label">Publishing To</p>
+                    <template x-for="key in post.platforms" :key="key">
+                      <div class="mk-pubrow">
+                        <i class="fa-brands" :class="$store.marketing.platformMeta(key).icon"
+                           :style="'color:' + $store.marketing.platformMeta(key).color"
+                           :aria-label="$store.marketing.platformMeta(key).label"></i>
+                        <span x-text="$store.marketing.platformMeta(key).account"></span>
+                      </div>
+                    </template>
+                  </div>
+                  <div class="mk-field">
+                    <p class="mk-field-label">Publish Date</p>
+                    <p class="mk-field-value" x-text="post.publishDate"></p>
+                  </div>
+                </div>
+                <div class="mk-field">
+                  <p class="mk-field-label">Caption</p>
+                  <p class="mk-field-value" x-text="post.caption"></p>
+                </div>
+              </div>
+              <div class="mk-media-wrap" x-show="$store.marketing.postMedia.length">
+                <div class="mk-media">
+                  <img class="mk-media-img" :src="$store.marketing.currentMedia" alt="">
+                  <button type="button" class="mk-media-nav" aria-label="Previous image"
+                          x-show="$store.marketing.hasMediaCarousel"
+                          @click="$store.marketing.stepMedia(-1)">
+                    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="mk-media-nav" aria-label="Next image"
+                          x-show="$store.marketing.hasMediaCarousel"
+                          @click="$store.marketing.stepMedia(1)">
+                    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <div class="mk-media-dots" x-show="$store.marketing.hasMediaCarousel">
+                  <template x-for="(src, i) in $store.marketing.postMedia" :key="i">
+                    <button type="button" class="mk-media-dot"
+                            :class="{ 'is-active': i === $store.marketing.mediaIndex }"
+                            :aria-label="'Show image ' + (i + 1)"
+                            @click="$store.marketing.mediaIndex = i"></button>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- ---- Body B: social, per-platform editing ----
+               Also used for every published social post, since engagement is
+               reported per platform. Caption, pages, media and stats all belong
+               to the selected tab. -->
+          <template x-if="post.type === 'social' && $store.marketing.postIsPerPlatform">
+            <div class="mk-modal-cols">
+              <div class="mk-modal-pcard">
+                <div class="mk-ptabs" role="tablist" aria-label="Platform">
+                  <template x-for="key in post.platforms" :key="key">
+                    <button type="button" class="mk-ptab" role="tab"
+                            :class="{ 'is-active': $store.marketing.activePlatform === key }"
+                            :style="'--mk-ptab-color:' + $store.marketing.platformMeta(key).color"
+                            :aria-selected="$store.marketing.activePlatform === key"
+                            :aria-label="$store.marketing.platformMeta(key).label"
+                            @click="$store.marketing.selectPlatform(key)">
+                      <i class="fa-brands" :class="$store.marketing.platformMeta(key).icon" aria-hidden="true"></i>
+                    </button>
+                  </template>
+                  <span class="mk-ptabs-fill"></span>
+                </div>
+
+                <div class="mk-modal-pbody">
+                  <div class="mk-modal-pcols">
+                    <div class="mk-modal-pmain">
+                      <div class="mk-field">
+                        <p class="mk-field-label">Caption</p>
+                        <p class="mk-field-value" x-text="$store.marketing.platformContent.caption"></p>
+                      </div>
+
+                      <!-- Engagement, published posts only. -->
+                      <div class="mk-field" x-show="$store.marketing.postStats.length">
+                        <p class="mk-field-label">Stats</p>
+                        <div class="mk-stats">
+                          <template x-for="stat in $store.marketing.postStats" :key="stat.key">
+                            <div class="mk-stat">
+                              <div class="mk-stat-num" x-text="stat.value"></div>
+                              <div class="mk-stat-label" x-text="stat.label"></div>
+                            </div>
+                          </template>
+                        </div>
+                      </div>
+
+                      <div class="mk-field">
+                        <p class="mk-field-label">Pages</p>
+                        <template x-for="page in $store.marketing.postPages" :key="page.name">
+                          <div class="mk-pagerow">
+                            <span x-text="page.name"></span>
+                            <!-- A published post links out per page; a page that has
+                                 since been deleted says so instead. -->
+                            <div class="mk-pagerow-actions"
+                                 x-show="$store.marketing.postIsPerformance && !page.deleted">
+                              <button type="button" class="mk-pagebtn mk-pagebtn--ai">
+                                <span>View Post</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                              </button>
+                              <button type="button" class="mk-pagebtn">
+                                <span>Copy Link</span>
+                                <i class="fa-solid fa-link" aria-hidden="true"></i>
+                              </button>
+                            </div>
+                            <span class="mk-page-deleted" x-show="page.deleted">This post was deleted</span>
+                          </div>
+                        </template>
+                      </div>
+                    </div>
+
+                    <div class="mk-media-wrap" x-show="$store.marketing.postMedia.length">
+                      <div class="mk-media">
+                        <img class="mk-media-img" :src="$store.marketing.currentMedia" alt="">
+                        <button type="button" class="mk-media-nav" aria-label="Previous image"
+                                x-show="$store.marketing.hasMediaCarousel"
+                                @click="$store.marketing.stepMedia(-1)">
+                          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="mk-media-nav" aria-label="Next image"
+                                x-show="$store.marketing.hasMediaCarousel"
+                                @click="$store.marketing.stepMedia(1)">
+                          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                      <div class="mk-media-dots" x-show="$store.marketing.hasMediaCarousel">
+                        <template x-for="(src, i) in $store.marketing.postMedia" :key="i">
+                          <button type="button" class="mk-media-dot"
+                                  :class="{ 'is-active': i === $store.marketing.mediaIndex }"
+                                  :aria-label="'Show image ' + (i + 1)"
+                                  @click="$store.marketing.mediaIndex = i"></button>
+                        </template>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- ---- Body C: blog ----
+               Title + date, then the body clamped to its opening paragraphs. One
+               static image, no carousel — that's the design. -->
+          <template x-if="post.type === 'blog'">
+            <div class="mk-modal-cols">
+              <div class="mk-modal-main">
+                <div class="mk-field-row">
+                  <div class="mk-field">
+                    <p class="mk-field-label">Title</p>
+                    <p class="mk-field-value" x-text="post.title"></p>
+                  </div>
+                  <div class="mk-field">
+                    <p class="mk-field-label">Publish Date</p>
+                    <p class="mk-field-value" x-text="post.publishDate"></p>
+                  </div>
+                </div>
+                <div class="mk-field">
+                  <p class="mk-field-label">Content</p>
+                  <div class="mk-blog-body">
+                    <template x-for="(para, i) in $store.marketing.blogParagraphs" :key="i">
+                      <p x-text="para"></p>
+                    </template>
+                  </div>
+                  <button type="button" class="mk-textbtn" x-show="$store.marketing.blogHasMore"
+                          @click="$store.marketing.blogExpanded = !$store.marketing.blogExpanded">
+                    <span x-text="$store.marketing.blogExpanded ? 'show less' : 'show full post'"></span>
+                    <i class="fa-solid" aria-hidden="true"
+                       :class="$store.marketing.blogExpanded ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="mk-media-wrap" x-show="post.thumb">
+                <div class="mk-media">
+                  <img class="mk-media-img" :src="post.thumb" alt="">
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Footer. Absent entirely on Post Performance, which is a report. -->
+        <template x-if="$store.marketing.postFooter">
+          <div class="mk-modal-foot">
+            <button type="button" class="mk-btn" @click="$store.marketing.closePost()">Close</button>
+            <div class="mk-modal-ctas">
+              <!-- Delete for social, Archive for blogs. -->
+              <button type="button" class="mk-btn" x-text="$store.marketing.postFooter.secondary"></button>
+
+              <!-- Edit is a split button; both routes hand off to the Coordinator.
+                   Filled when it's the only action left (draft and scheduled). -->
+              <div class="mk-anchor"
+                   @click.outside="$store.marketing.closeMenu('postedit')">
+                <button type="button" class="mk-btn"
+                        :class="$store.marketing.postFooter.editIsPrimary ? 'mk-btn--primary' : 'mk-btn--outline'"
+                        aria-haspopup="menu"
+                        :aria-expanded="$store.marketing.isMenuOpen('postedit')"
+                        @click="$store.marketing.toggleMenu('postedit')">
+                  <span>Edit</span>
+                  <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div class="mk-pop mk-pop--menu mk-pop--editmenu" role="menu"
+                     x-show="$store.marketing.isMenuOpen('postedit')"
+                     x-transition:enter="qb-search-enter"
+                     x-transition:enter-start="qb-search-enter-start"
+                     x-transition:enter-end="qb-search-enter-end">
+                  <template x-for="opt in $store.marketing.editOptions" :key="opt.id">
+                    <button type="button" class="mk-menu-item" role="menuitem" x-text="opt.label"
+                            @click="const p = $store.marketing.editPrompt(opt.id);
+                                    $store.marketing.closeMenu('postedit');
+                                    $store.marketing.closePost();
+                                    activeAgent = 'coordinator'; startNewChat(); useSuggestion(p)"></button>
+                  </template>
+                </div>
+              </div>
+
+              <button type="button" class="mk-btn mk-btn--primary"
+                      x-show="$store.marketing.postFooter.primary">
+                <span x-text="$store.marketing.postFooter.primary"></span>
+                <i class="fa-solid" x-show="$store.marketing.postFooter.primaryIcon"
+                   :class="$store.marketing.postFooter.primaryIcon" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </template>
+
+      </div>
+    </div>
+  </template>
 
 </div>
 
