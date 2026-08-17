@@ -52,7 +52,8 @@ const MK_TODAY = { year: 2026, month: 5, day: 9 };
 
    Statuses: draft | approval | scheduled | published | error
    Types:    social | blog        — drives the Post Type Indicator
-   `byAi`:   true gives the gradient card border, false the neutral one.
+   `byAi`:   who authored the post. Carried for future use — it no longer affects the
+             card border, which is gradient only while the status is `approval`.
    `text`:   the social caption for social posts, the headline for blogs. One field
              because the week card renders it in the same slot either way.
 

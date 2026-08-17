@@ -667,25 +667,6 @@
      affordance that would promise something that doesn't happen. */
 }
 
-/* ---------- AI gradient border ----------
-   Figma's codegen flattens a gradient stroke to its first stop, which is why this
-   initially looked like a solid #94DCDC. get_variable_defs on the Made-By-AI variant
-   confirms all four stops are on the node: brivity-turquoise/40, semantic/blue/40,
-   semantic/purple/50, and Wild Berry/50 (#A319BF) — the same ramp the Approval pill
-   and the Marketing tab badge use.
-
-   Rendered as two backgrounds: a solid padding-box layer for the card face and the
-   gradient on the border-box layer, showing through a transparent 1px border. */
-.mk-post.is-ai,
-.mk-post.is-approval,
-.mk-wpost.is-ai,
-.mk-wpost.is-approval {
-  border-color: transparent;
-  background:
-    linear-gradient(var(--primary), var(--primary)) padding-box,
-    var(--mk-ai-ramp) border-box;
-}
-
 .mk-post-rows {
   display: flex;
   flex-direction: column;
@@ -777,6 +758,14 @@
 }
 
 /* ---------- Animated approval border ----------
+   The gradient stroke belongs to the Approval status alone, not to everything an
+   agent authored — the Figma component has exactly two variants, and the neutral one
+   covers AI and human posts alike. Figma's codegen flattens the gradient to its first
+   stop (#94DCDC), which is why it reads as solid turquoise there; get_variable_defs
+   confirms all four stops on the node: brivity-turquoise/40, semantic/blue/40,
+   semantic/purple/50, and Wild Berry/50 (#A319BF) — the same ramp the Approval pill
+   and the Marketing tab badge use.
+
    Two backgrounds: a solid padding-box layer for the card face, and the gradient on
    the border-box layer showing through a transparent border. The gradient layer is
    3× wide and slides, so the sheen travels around the edge rather than the whole
@@ -784,6 +773,7 @@
    quick would be a distraction. */
 .mk-post.is-approval,
 .mk-wpost.is-approval {
+  border-color: transparent;
   background:
     linear-gradient(var(--primary), var(--primary)) padding-box,
     var(--mk-ai-ramp-loop) border-box;
@@ -844,10 +834,14 @@
   color: var(--text);
   white-space: nowrap;
 }
-/* Caption for social posts, headline for blogs — clamped to two lines. */
+/* Caption for social posts, headline for blogs — clamped to two lines. It's a <p>, so
+   the UA's 1em block margin has to go — left alone it added 12px above and below the
+   caption, which read as the card having lopsided bottom padding. The month card uses
+   spans throughout, which is why only the week card showed it. */
 .mk-wpost-text {
   width: 100%;
   min-width: 0;
+  margin: 0;
   font-size: 12px;
   font-weight: 400;
   line-height: 16px;
@@ -869,9 +863,17 @@
 }
 
 /* ---------- Week view ----------
-   Seven full-height columns rather than a padded month grid: a rounded, bordered
-   frame with each column's own header and a body that scrolls independently, so a
-   busy day doesn't stretch the whole row. */
+   Seven full-height columns rather than a padded month grid: a rounded, bordered frame
+   with each column's own header.
+
+   This scrolls as one frame in both axes, with the column headers stuck to the top.
+   It was previously overflow-y: hidden here plus overflow-y: auto on each column body,
+   the idea being that a busy day would scroll on its own without stretching the row.
+   That can't work in a grid: the row always equalises to the tallest column, so no
+   single column ever overflows its own box — the grid overflowed this frame instead
+   and the frame clipped it, putting a busy week's last cards out of reach entirely.
+   One scroll container and a sticky header row gets the same headers-always-visible
+   result with a single gesture. */
 .mk-week {
   flex: 1;
   min-height: 0;
@@ -881,8 +883,7 @@
   grid-template-columns: repeat(7, minmax(127px, 1fr));
   border: 1px solid var(--stroke);
   border-radius: 4px;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: auto;
 }
 .mk-week-col {
   min-width: 0;
@@ -896,8 +897,13 @@
 .mk-week-col.is-past { background: var(--accent); }
 
 /* Header stays white even on a washed-out past column. In week view the add button
-   lives here, top-right, so this is a space-between row rather than a column. */
+   lives here, top-right, so this is a space-between row rather than a column.
+   Sticky so the weekday and date stay readable while the cards scroll under it — the
+   opaque background and z-index are what keep the cards from showing through. */
 .mk-week-colhead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   padding: 8px;
   display: flex;
   align-items: flex-start;
@@ -939,12 +945,11 @@
   place-items: center;
 }
 
-/* Each column scrolls on its own once posts land. */
+/* Grows to its cards and lets .mk-week do the scrolling; flex: 1 so a quiet day's
+   column background still fills the frame. */
 .mk-week-colbody {
   flex: 1;
-  min-height: 0;
   padding: 8px;
-  overflow-y: auto;
 }
 
 /* Week range label — plain text, since there's no week picker to open. */

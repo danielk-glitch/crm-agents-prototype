@@ -1577,10 +1577,11 @@ Daniel</div>
                   </template>
 
                   <template x-for="post in $store.marketing.postsFor(cell)" :key="post.id">
-                    <!-- .is-ai swaps the border to turquoise; .is-approval replaces it
-                         with the animated gradient. -->
+                    <!-- .is-approval swaps the neutral border for the animated gradient.
+                         Nothing else does — an AI-authored post that isn't awaiting
+                         approval looks the same as a human-authored one. -->
                     <div class="mk-post"
-                         :class="{ 'is-ai': post.byAi, 'is-approval': post.status === 'approval' }"
+                         :class="{ 'is-approval': post.status === 'approval' }"
                          :title="post.text">
                       <div class="mk-post-rows">
                         <div class="mk-post-tags">
@@ -1650,7 +1651,7 @@ Daniel</div>
                 <div class="mk-wpost-stack">
                   <template x-for="post in $store.marketing.postsFor(cell)" :key="post.id">
                     <div class="mk-wpost"
-                         :class="{ 'is-ai': post.byAi, 'is-approval': post.status === 'approval' }">
+                         :class="{ 'is-approval': post.status === 'approval' }">
                       <img class="mk-wpost-media" :src="post.thumb" alt="" x-show="post.thumb">
                       <div class="mk-wpost-body">
                         <div class="mk-post-tags">
