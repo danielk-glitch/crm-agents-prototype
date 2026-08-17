@@ -3517,3 +3517,91 @@ button, input, select, textarea {
    touchpoint's own flatten animation (width -> 0, height -> the panel's fixed
    height) lives entirely in touchpoint.css / openDrawer(); see the comment
    there for why. */
+
+/* ===========================================================================
+   Automation approval card — Figma "Create New Automation" thread (10857:58553)
+   ===========================================================================
+   The card that closes the Plan Automation flow: it restates the automation the
+   agent assembled from the follow-up answers and asks for a yes/no.
+
+   Sibling of .permission-card above — same inline-in-thread card shape — but a
+   different decision: permission gates one tool call mid-run, this commits a
+   standing automation, so it carries a summary of what's about to be created.
+
+   Markup lives in settings-automations.html's drawer copy only; that's the one page
+   the Suggested tab (and so this flow) is reachable from. */
+.automation-card-approval {
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+}
+.aca-head { display: flex; align-items: center; gap: 8px; }
+/* Outlined AI pill. The hand-wave glyph is Font Awesome Pro, so it's the exported
+   asset the marketing calendar already uses rather than an <i>. */
+.aca-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--ai);
+  border-radius: 1000px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--ai-dark);
+  white-space: nowrap;
+}
+.aca-badge img { width: 12px; height: 12px; display: block; }
+.aca-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--text); }
+.aca-when { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--text-light); }
+.aca-when .aca-dot { width: 8px; height: 8px; border-radius: 1000px; background: var(--ai); }
+.aca-intro { margin: 0; font-size: 14px; line-height: 20px; color: var(--text); }
+
+/* Summary of what will be created. Name and Trigger sit side by side; Instructions
+   spans both, since it's the long field. */
+.aca-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px 24px;
+  padding: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: var(--accent);
+}
+.aca-field { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.aca-field--wide { grid-column: 1 / -1; }
+.aca-label { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--text); }
+.aca-value { font-size: 14px; line-height: 20px; color: var(--text); overflow-wrap: anywhere; }
+/* Instructions render as the originating prompt followed by one line per answer, so
+   a list reads better than a run-on paragraph. */
+.aca-instructions { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+.aca-instructions li { font-size: 14px; line-height: 20px; color: var(--text); }
+
+.aca-actions { display: flex; align-items: center; gap: 8px; }
+.aca-btn {
+  padding: 8px 18px;
+  border: 1px solid transparent;
+  border-radius: 1000px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.aca-btn--approve { background: var(--ai); color: #fff; }
+.aca-btn--approve:hover { background: var(--ai-darker); }
+.aca-btn--deny { background: var(--accent); border-color: var(--stroke); color: var(--text); }
+.aca-btn--deny:hover { background: var(--stroke); color: var(--text-dark); }
+
+/* Resolved state: the buttons give way to a plain record of the decision, so the
+   thread still shows what was chosen after the fact. */
+.aca-resolved { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; line-height: 20px; }
+.aca-resolved--approved { color: var(--success-dark); }
+.aca-resolved--denied { color: var(--text-light); }

@@ -6,7 +6,9 @@
 <title>Automations · AI Settings · Brivity</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!-- Manrope joins Open Sans for the Routine Card titles on the Suggested tab, which
+     the design sets in Manrope Bold 16 rather than the Open Sans used everywhere else. -->
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&family=Manrope:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="./crm-shell.css">
 <link rel="stylesheet" href="./touchpoint.css">
@@ -57,6 +59,126 @@
   }
   .auto-filter:hover { color: var(--text); }
   .auto-filter.is-active { color: var(--text-dark); border-bottom-color: var(--ai); }
+
+  /* ===== Suggested tab =====
+     The design system's four-stop ramp, ending on Wild Berry/50 (#A319BF). Same four
+     colors marketing.css carries as --mk-ai-ramp, but this page can't reach that file
+     (it isn't loaded here), and the offsets differ anyway: the Suggested treatments
+     use 0 / 26.185 / 90.84 / 104.34, at two designed angles. */
+  :root {
+    --berry-1: #94DCDC; --berry-2: #578EFA; --berry-3: #7532FA; --berry-4: #A319BF;
+    --berry-ramp: linear-gradient(93.13deg,
+      var(--berry-1) 0%, var(--berry-2) 26.185%, var(--berry-3) 90.84%, var(--berry-4) 104.34%);
+    /* The shallower angle the cards' pill and the placeholder use. */
+    --berry-ramp-flat: linear-gradient(99.97deg,
+      var(--berry-1) 0%, var(--berry-2) 26.185%, var(--berry-3) 90.84%, var(--berry-4) 104.34%);
+  }
+
+  /* Gradient text, clipped to the glyphs. The Suggested tab carries the gradient in
+     every state — it's what marks the tab as the AI-suggested one — so this sits on
+     the base class, not on .is-active. -webkit- prefixes included: background-clip:
+     text is still prefixed in Safari. */
+  .auto-filter--suggested {
+    background-image: var(--berry-ramp);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  /* The underline can't use border-bottom-color here: the element's background is the
+     gradient for the text, so the indicator is its own gradient layer instead, sized
+     to 2px and pinned to the bottom edge. */
+  .auto-filter--suggested.is-active {
+    border-bottom-color: transparent;
+    background-image: var(--berry-ramp), var(--berry-ramp);
+    background-clip: text, border-box;
+    -webkit-background-clip: text, border-box;
+    background-size: 100% 100%, 100% 2px;
+    background-position: 0 0, 0 100%;
+    background-repeat: no-repeat, no-repeat;
+  }
+  /* Hover must not reintroduce a solid color and cover the gradient. */
+  .auto-filter--suggested:hover { color: transparent; }
+
+  /* ===== Suggested panel ===== */
+  /* No global [x-cloak] rule exists in this project, so scope one — otherwise the
+     Suggested panel flashes visible before Alpine initializes. */
+  .auto-panel[x-cloak] { display: none !important; }
+  .sugg-intro {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-light);
+    max-width: 70ch;
+  }
+
+  /* Routine Card — a suggestion, not a running automation, so it deliberately shares
+     no styling with .automation-card: no status pill, no kebab, no live footer. */
+  .sugg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .routine-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+    border: 1px solid var(--stroke);
+    border-radius: 12px;
+    background: var(--primary);
+    transition: box-shadow .15s ease, border-color .15s ease;
+  }
+  .routine-card:hover { box-shadow: 0 2px 8px rgba(213, 213, 213, .5); }
+  .rc-body { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+  .rc-head { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .rc-head i { flex-shrink: 0; width: 16px; font-size: 14px; color: var(--text); text-align: center; }
+  .rc-title { margin: 0; font-family: "Manrope", "Open Sans", sans-serif; font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--text-dark); }
+  .rc-trigger { margin: 0; font-size: 12px; line-height: 16px; color: var(--text-light); }
+  .rc-prompt { margin: 0; font-size: 12px; line-height: 16px; color: var(--text); }
+  .rc-prompt b { font-weight: 700; }
+
+  /* Gradient text on a turquoise-bordered pill. */
+  .rc-plan {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--berry-1);
+    border-radius: 9999px;
+    background: var(--primary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+    margin-top: auto;
+  }
+  .rc-plan:hover { background: #FBFEFE; border-color: var(--berry-3); }
+  .rc-plan > span {
+    background-image: var(--berry-ramp-flat);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .rc-plan i { font-size: 8px; color: var(--berry-3); }
+
+  /* "General Automations Here" — an explicit placeholder in the design, kept as one
+     rather than invented content, so it reads as a gap and not a finished group. */
+  .sugg-placeholder {
+    display: grid;
+    place-items: center;
+    height: 79px;
+    border: 1px solid var(--berry-1);
+    border-radius: 12px;
+    font-family: "Manrope", "Open Sans", sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    background-image: var(--berry-ramp-flat);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
 
   /* Card groups */
   .auto-group { margin-top: 20px; }
@@ -421,14 +543,69 @@
             </div>
           </div>
 
-          <!-- Status filter tabs -->
+          <!-- Status filter tabs + panels.
+               Local x-data rather than state on app(): the tab only matters to this
+               page, and app() is shared by all fourteen shells.
+               All ↔ Suggested switch panels. Running / Paused / Completed stay inert,
+               as they were before this change — every card carries a data-state, so
+               filtering them is doable, but it's a separate piece of work and wiring
+               the underline without the filter would imply something that didn't
+               happen. -->
+          <div x-data="{ autoTab: 'all' }">
           <div class="auto-filters" role="tablist" aria-label="Filter automations">
-            <button class="auto-filter is-active" role="tab" aria-selected="true">All</button>
+            <button class="auto-filter" role="tab" :class="{ 'is-active': autoTab === 'all' }"
+                    :aria-selected="autoTab === 'all'" @click="autoTab = 'all'">All</button>
             <button class="auto-filter" role="tab">Running</button>
             <button class="auto-filter" role="tab">Paused</button>
             <button class="auto-filter" role="tab">Completed</button>
-            <button class="auto-filter" role="tab">Suggested</button>
+            <button class="auto-filter auto-filter--suggested" role="tab"
+                    :class="{ 'is-active': autoTab === 'suggested' }"
+                    :aria-selected="autoTab === 'suggested'" @click="autoTab = 'suggested'">Suggested</button>
           </div>
+
+          <!-- ===== Suggested: things the marketing agent can do, not yet set up ===== -->
+          <div class="auto-panel" x-show="autoTab === 'suggested'" x-cloak>
+            <section class="auto-group">
+              <div class="auto-group-head">
+                <h3>Marketing</h3>
+                <span class="auto-group-count" x-text="suggestedAutomations.length"></span>
+              </div>
+              <p class="sugg-intro">
+                A few things your marketing agent can take over. Pick one and it'll ask
+                what it needs to know, then set the automation up for you.
+              </p>
+              <div class="sugg-grid" style="margin-top:16px">
+                <template x-for="auto in suggestedAutomations" :key="auto.id">
+                  <article class="routine-card">
+                    <div class="rc-body">
+                      <div class="rc-head">
+                        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+                        <h4 class="rc-title" x-text="auto.name"></h4>
+                      </div>
+                      <p class="rc-trigger">Trigger: <span x-text="auto.trigger"></span></p>
+                    </div>
+                    <p class="rc-prompt"><b>Prompt:</b> <span x-text="auto.prompt"></span></p>
+                    <button type="button" class="rc-plan"
+                            :aria-label="'Plan the ' + auto.name + ' automation'"
+                            @click="planAutomation(auto.id)">
+                      <span>Plan Automation</span>
+                      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </button>
+                  </article>
+                </template>
+              </div>
+            </section>
+
+            <section class="auto-group">
+              <div class="auto-group-head"><h3>General</h3><span class="auto-group-count">0</span></div>
+              <!-- Placeholder in the design too, kept as one rather than inventing
+                   suggestions the marketing agent doesn't actually cover yet. -->
+              <div class="sugg-placeholder">General Automations Here</div>
+            </section>
+          </div>
+
+          <!-- ===== All (default): the automations that already exist ===== -->
+          <div class="auto-panel" x-show="autoTab !== 'suggested'">
 
           <!-- Recurring -->
           <section class="auto-group">
@@ -544,6 +721,9 @@
 
             </div>
           </section>
+
+          </div><!-- /auto-panel: All -->
+          </div><!-- /x-data autoTab -->
 
         </div><!-- /settings-frame-body -->
       </div><!-- /settings-frame -->
@@ -1141,6 +1321,57 @@
                       <button type="button" class="perm-btn primary" @click="msg._resolve('always')">Always Allow for Job</button>
                       <button type="button" class="perm-btn secondary" @click="msg._resolve('once')">Allow Once</button>
                       <button type="button" class="perm-btn tertiary" @click="msg._resolve('deny')">Deny</button>
+                    </div>
+                  </div>
+                </template>
+
+                <!-- Automation approval — closes the "Plan Automation" flow started from
+                     the Suggested tab. Only this shell renders it, since that tab (and so
+                     this flow) is reachable only here; the styles live in style.css next
+                     to .permission-card. -->
+                <template x-if="msg.type === 'automation-approval'">
+                  <div class="automation-card-approval">
+                    <header class="aca-head">
+                      <span class="aca-badge">
+                        <img src="assets/icon-hand-wave.svg" alt="" width="12" height="12">
+                        <span>Approval Needed</span>
+                      </span>
+                      <span class="aca-title" x-text="msg.title"></span>
+                      <span class="aca-when"><span>Now</span><span class="aca-dot"></span></span>
+                    </header>
+
+                    <p class="aca-intro" x-text="msg.intro"></p>
+
+                    <div class="aca-summary">
+                      <div class="aca-field">
+                        <span class="aca-label">Automation Name</span>
+                        <span class="aca-value" x-text="msg.name"></span>
+                      </div>
+                      <div class="aca-field">
+                        <span class="aca-label">Trigger</span>
+                        <span class="aca-value" x-text="msg.trigger"></span>
+                      </div>
+                      <div class="aca-field aca-field--wide">
+                        <span class="aca-label">Instructions</span>
+                        <ul class="aca-instructions">
+                          <template x-for="(line, i) in msg.instructions" :key="i">
+                            <li x-text="line"></li>
+                          </template>
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div class="aca-actions" x-show="msg.state === 'pending'">
+                      <button type="button" class="aca-btn aca-btn--approve"
+                              @click="resolveAutomationApproval(msg, activeChat, 'approved')">Approve</button>
+                      <button type="button" class="aca-btn aca-btn--deny"
+                              @click="resolveAutomationApproval(msg, activeChat, 'denied')">Deny</button>
+                    </div>
+                    <div class="aca-resolved aca-resolved--approved" x-show="msg.state === 'approved'">
+                      <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Automation added</span>
+                    </div>
+                    <div class="aca-resolved aca-resolved--denied" x-show="msg.state === 'denied'">
+                      <i class="fa-solid fa-circle-minus" aria-hidden="true"></i><span>Not added</span>
                     </div>
                   </div>
                 </template>

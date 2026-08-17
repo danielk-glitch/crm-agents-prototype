@@ -64,6 +64,186 @@ const FOLLOWUP_QUESTIONS = [
   },
 ];
 
+/* ===========================================================================
+   Suggested automations — the "Plan Automation" flow
+   ===========================================================================
+   Each entry backs one Routine Card on the Automations settings page's Suggested
+   tab. Clicking Plan Automation opens the drawer on a fresh Coordinator chat named
+   "Create New Automation - <name>", sends `prompt` as the user's opening message,
+   and then walks `questions` through the existing follow-up takeover before landing
+   an approval card.
+
+   The questions are what turns a one-line prompt into an automation: each one pins
+   down a decision the agent would otherwise have to guess, and the answers are what
+   get written into the approval card's Instructions. Recommended options are the
+   first in each list, matching the follow-up UI's convention.
+
+   Content follows Figma "Automations" (10854:57447) for the cards and the
+   "Weekly Social Post Schedule" thread (10857:58553) for the scripted exchange. */
+const AUTOMATION_PLANS = {
+  'new-listing-social': {
+    name: 'New Listing Social Post',
+    group: 'Marketing',
+    trigger: 'New Listing',
+    prompt: 'Generate a social media post on all of my accounts celebrating the new listing.',
+    questions: [
+      {
+        text: 'Which accounts should it post to?',
+        options: [
+          { text: 'All connected accounts', recommended: true },
+          { text: 'Facebook and Instagram only' },
+          { text: 'Just my business page' },
+        ],
+      },
+      {
+        text: 'What should the post lead with?',
+        options: [
+          { text: "The listing's hero photo", recommended: true },
+          { text: 'A carousel of the full photo gallery' },
+          { text: 'A branded "Just Listed" graphic' },
+        ],
+      },
+      {
+        text: 'Should it wait for your review before publishing?',
+        options: [
+          { text: 'Yes — send it to me for approval', recommended: true },
+          { text: 'No — publish it automatically' },
+        ],
+      },
+    ],
+  },
+
+  'sold-listing-social': {
+    name: 'Sold Listing Social Post',
+    group: 'Marketing',
+    trigger: 'Sold Listing',
+    prompt: 'Whenever a listing gets sold, generate a social post on all of my accounts celebrating the sale.',
+    questions: [
+      {
+        text: 'Should the post include the sale price?',
+        options: [
+          { text: 'No — celebrate without the numbers', recommended: true },
+          { text: 'Yes, include the sale price' },
+          { text: 'Only when it sold over asking' },
+        ],
+      },
+      {
+        text: 'Who should the post credit?',
+        options: [
+          { text: 'Me and the sellers', recommended: true },
+          { text: 'Just our team' },
+          { text: 'Me, the sellers, and the co-op agent' },
+        ],
+      },
+      {
+        text: 'Should it wait for your review before publishing?',
+        options: [
+          { text: 'Yes — send it to me for approval', recommended: true },
+          { text: 'No — publish it automatically' },
+        ],
+      },
+    ],
+  },
+
+  'open-house-social': {
+    name: 'Open House Social Post',
+    group: 'Marketing',
+    trigger: 'New Open House',
+    prompt: 'Whenever an open house is added in Brivity, create a social post inviting people to the property.',
+    questions: [
+      {
+        text: 'When should it post?',
+        options: [
+          { text: 'Three days ahead, then again that morning', recommended: true },
+          { text: 'As soon as the open house is added' },
+          { text: 'The day before' },
+        ],
+      },
+      {
+        text: 'What should the caption lead with?',
+        options: [
+          { text: 'Date, time, and address', recommended: true },
+          { text: "The property's best features" },
+          { text: 'A question, to draw comments' },
+        ],
+      },
+      {
+        text: 'Should it wait for your review before publishing?',
+        options: [
+          { text: 'Yes — send it to me for approval', recommended: true },
+          { text: 'No — publish it automatically' },
+        ],
+      },
+    ],
+  },
+
+  // The scripted example in Figma. Questions and their wording come from that thread.
+  'weekly-social': {
+    name: 'Weekly Social Post Schedule',
+    group: 'Marketing',
+    trigger: 'Every Monday at 7 AM',
+    prompt: 'Every Monday morning at 7 AM, create 5 to 7 social posts about the local market, buyer and seller guides, and our team. Schedule them throughout the week.',
+    questions: [
+      {
+        text: 'What platforms would you like to post on?',
+        options: [
+          { text: 'Facebook and Instagram', recommended: true },
+          { text: 'All connected accounts' },
+          { text: 'Just Facebook' },
+        ],
+      },
+      {
+        text: 'Would you like to feature both video and image based posts?',
+        options: [
+          { text: 'No — only images', recommended: true },
+          { text: 'Both video and images' },
+          { text: 'Video only' },
+        ],
+      },
+      {
+        text: 'Should I use templates from Marketer, or generate the graphics on the fly?',
+        options: [
+          { text: 'Only use Marketer templates', recommended: true },
+          { text: 'Generate the graphics on the fly' },
+          { text: 'A mix of both' },
+        ],
+      },
+    ],
+  },
+
+  'weekly-blog': {
+    name: 'Weekly Blog Schedule',
+    group: 'Marketing',
+    trigger: 'Every Monday at 7 AM',
+    prompt: 'Every Monday at 7 AM, write a blog post that engages readers in my local service area.',
+    questions: [
+      {
+        text: 'How long should each post be?',
+        options: [
+          { text: '800–1,200 words', recommended: true },
+          { text: 'A short 400-word update' },
+          { text: 'A long-form 2,000-word guide' },
+        ],
+      },
+      {
+        text: 'Where should the topics come from?',
+        options: [
+          { text: 'Local market data and neighborhood news', recommended: true },
+          { text: 'The buyer and seller questions I get most' },
+          { text: "Whatever's trending in my service area" },
+        ],
+      },
+      {
+        text: 'Should it publish automatically once written?',
+        options: [
+          { text: 'No — send it to me for approval', recommended: true },
+          { text: 'Yes, publish it' },
+        ],
+      },
+    ],
+  },
+};
+
 const TOOL_DEMO_SEQUENCE = [
   {
     name: 'SearchListings', durMs: 1500, needsPermission: false,
@@ -517,6 +697,12 @@ function app() {
     // above app() (LOADER_VERB_PAIRS, DEMO_OPTIONS, FOLLOWUP_QUESTIONS, TOOL_DEMO_SEQUENCE).
     demoOptions: DEMO_OPTIONS,
 
+    // Suggested automations, rendered as Routine Cards by the Automations settings
+    // page. Exposed as a list so the markup is one x-for rather than five copies.
+    get suggestedAutomations() {
+      return Object.entries(AUTOMATION_PLANS).map(([id, plan]) => ({ id, ...plan }));
+    },
+
     followup: {
       active: false,
       questions: [],
@@ -525,6 +711,10 @@ function app() {
       answers: [],
       selectedIdx: null,
       writeInText: '',
+      // Called with (chat, answers) once every question is answered or skipped, after
+      // the summary artifact lands. The automation planner uses it to follow the
+      // questions with an approval card; the plain follow-up demo leaves it null.
+      onComplete: null,
     },
 
     approvalV2: {
@@ -1131,13 +1321,17 @@ function app() {
     },
 
     // ============== Follow-up mode (composer transforms into a question UI) ==============
-    startFollowup(chat) {
-      this.followup.questions = FOLLOWUP_QUESTIONS;
+    // `questions` and `onComplete` are optional — the demo picker calls this bare and
+    // gets the canned FOLLOWUP_QUESTIONS, while the automation planner passes its own
+    // set plus a callback to continue the flow afterwards.
+    startFollowup(chat, questions, onComplete) {
+      this.followup.questions = questions || FOLLOWUP_QUESTIONS;
       this.followup.index = 0;
       this.followup.collapsed = false;
       this.followup.answers = [];
       this.followup.selectedIdx = null;
       this.followup.writeInText = '';
+      this.followup.onComplete = onComplete || null;
       this.followup.active = true;
       this.$nextTick(() => this.scrollThreadToBottom());
     },
@@ -1223,8 +1417,98 @@ function app() {
     },
 
     appendFollowupSummary(chat) {
-      chat.messages.push({ type: 'followup-summary', answers: this.followup.answers.slice() });
+      const answers = this.followup.answers.slice();
+      chat.messages.push({ type: 'followup-summary', answers });
       this.followup.collapsed = false;
+      const done = this.followup.onComplete;
+      this.followup.onComplete = null; // one-shot, so a later plain follow-up isn't hijacked
+      if (done) done.call(this, chat, answers);
+      this.$nextTick(() => this.scrollThreadToBottom());
+    },
+
+    /* ============== Plan an automation ==============
+       Entry point for the Suggested tab's "Plan Automation" buttons. Unlike the demo
+       picker, this creates the chat itself rather than letting sendMessage() do it
+       lazily: the thread needs the automation's name as its title ("Create New
+       Automation - Weekly Social Post Schedule"), not the 38-char truncation of the
+       opening prompt that sendMessage() would derive. */
+    async planAutomation(planId) {
+      const plan = AUTOMATION_PLANS[planId];
+      if (!plan) {
+        console.warn('[automations] no such plan:', planId);
+        return;
+      }
+
+      this.drawerOpen = true;
+      this.activeAgent = 'coordinator';
+      this.sidebarTab = 'chats';
+      this.followup.active = false;
+      this.approvalV2.active = false;
+
+      const id = `auto-${planId}-${this.newChatIds.length + 1}`;
+      this.chats[id] = {
+        name: `Create New Automation - ${plan.name}`,
+        role: 'coordinator',
+        actions: [],
+        messages: [{ type: 'user', text: plan.prompt }],
+      };
+      this.newChatIds.unshift(id);
+      this.chatSidebarOrder.unshift(id);
+      this.selectedChatId = id;
+      this.composerText = '';
+      this.sendState = 'idle';
+
+      const chat = this.chats[id];
+      this.$nextTick(() => this.scrollThreadToBottom());
+
+      // A beat of thinking before the opener, so it reads as a reply rather than
+      // markup that was already there.
+      chat.messages.push({ type: 'loading', label: 'Planning this automation' });
+      this.$nextTick(() => this.scrollThreadToBottom());
+      await new Promise(r => setTimeout(r, 900));
+      chat.messages.pop();
+
+      chat.messages.push({
+        type: 'ai',
+        text: "I can certainly do that for you. Let's plan out this automation — I have a few questions first.",
+      });
+      this.$nextTick(() => this.scrollThreadToBottom());
+      await new Promise(r => setTimeout(r, 350));
+
+      this.startFollowup(chat, plan.questions, (c, answers) => {
+        this.appendAutomationApproval(c, plan, answers);
+      });
+    },
+
+    /* The approval card that closes the flow. Instructions are the original prompt
+       plus each answer as its own line — the answers are the whole point of having
+       asked, so this is where they end up rather than being dropped once the
+       follow-up summary collapses. */
+    appendAutomationApproval(chat, plan, answers) {
+      const kept = (answers || []).filter(a => a && a.answer && a.answer !== '(skipped)');
+      chat.messages.push({
+        type: 'automation-approval',
+        title: 'Approve Automation',
+        intro: "I've gone ahead and prepared your automation. Ready to add it?",
+        name: plan.name,
+        trigger: plan.trigger,
+        instructions: [plan.prompt, ...kept.map(a => a.answer)],
+        state: 'pending', // 'pending' | 'approved' | 'denied'
+      });
+      this.$nextTick(() => this.scrollThreadToBottom());
+    },
+
+    resolveAutomationApproval(msg, chat, decision) {
+      if (!msg || msg.state !== 'pending') return;
+      msg.state = decision;
+      chat.messages.push({
+        type: 'ai',
+        text: decision === 'approved'
+          // Trigger keeps its own casing — it's a label ("New Listing", "Every Monday
+          // at 7 AM"), so lowercasing it into the sentence read as a typo.
+          ? `Done — “${msg.name}” is live. It'll run on its trigger: ${msg.trigger}. You'll find it under Your Automations, and I'll send anything it produces to you for review.`
+          : `No problem — I haven't added “${msg.name}”. The plan is saved in this thread, so tell me what to change and I'll rework it.`,
+      });
       this.$nextTick(() => this.scrollThreadToBottom());
     },
 
