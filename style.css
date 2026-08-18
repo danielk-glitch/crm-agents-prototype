@@ -3605,3 +3605,416 @@ button, input, select, textarea {
 .aca-resolved { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; line-height: 20px; }
 .aca-resolved--approved { color: var(--success-dark); }
 .aca-resolved--denied { color: var(--text-light); }
+
+/* ===========================================================================
+   Automations in the Chats sidebar — Figma 10953:24863
+   ===========================================================================
+   One row shape serves both jobs: the "Automations" entry row at the top of the
+   Chats list, and each automation inside the drilled-in list. They differ only in
+   what the right-hand side carries — a count badge on the entry, nothing on the
+   items — so the badge is the modifier, not a separate component. */
+.drawer-routine-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  background: var(--primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.drawer-routine-row:hover { background: var(--accent); }
+.drawer-routine-row:focus-visible { outline: 2px solid var(--ai); outline-offset: 1px; }
+/* semantic/purple/5 — already on .drawer-panel as --drawer-tint. */
+.drawer-routine-row.is-selected {
+  background: var(--drawer-tint);
+  border-color: var(--drawer-selected-border);
+}
+.drawer-routine-row--entry { margin-bottom: 4px; }
+
+.drawer-routine-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 1000px;
+  background: var(--ai);
+}
+/* The design draws purple for running and grey for paused, and no red anywhere. The
+   red is added only for a failed automation: the entry row advertises "1 Error", so
+   there has to be something in the list that tells you which one it is. The entry
+   row's own dot stays purple, as designed — its badge already carries the count. */
+.drawer-routine-dot.is-alert { background: var(--critical); }
+.drawer-routine-dot.is-muted { background: var(--text-lightest); }
+
+.drawer-routine-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.drawer-routine-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--text-dark);
+  /* Names are user-authored, so they truncate rather than wrapping the row taller. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer-routine-sub {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--text-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer-routine-count {
+  flex-shrink: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 1000px;
+  background: var(--ai);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.drawer-routine-chev { flex-shrink: 0; font-size: 12px; color: var(--text-lightest); }
+.drawer-routine-row:hover .drawer-routine-chev { color: var(--text-light); }
+
+.drawer-routine-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* Back breadcrumb — takes the Jobs/Chats toggle's slot while drilled in, so it keeps
+   that element's bottom margin to avoid the list jumping as you go in and out. */
+.drawer-routine-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ai-dark);
+  cursor: pointer;
+}
+.drawer-routine-back:hover { color: var(--ai-darker); text-decoration: underline; }
+.drawer-routine-back i { font-size: 12px; }
+
+/* ---------- Run divider ----------
+   A rule either side of a centred pill, separating one run of an automation from the
+   next. The rules flex so the pill stays centred at any thread width. */
+.drawer-run-divider { display: flex; align-items: center; gap: 12px; width: 100%; margin: 8px 0; }
+.drawer-run-rule { flex: 1; min-width: 0; height: 1px; background: var(--stroke); }
+.drawer-run-pill {
+  /* Allowed to shrink and ellipsize. With flex-shrink: 0 and nowrap it was the one
+     thing in the thread that could force horizontal scroll — message bubbles wrap, so
+     at the drawer's 480px minimum everything else just gets narrow. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 6px 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 100px;
+  background: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* View Details — the labelled form of the thread header's details control. */
+.drawer-viewdetails {
+  padding: 4px 14px;
+  border: 1px solid var(--ai);
+  border-radius: 1000px;
+  background: var(--primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ai-dark);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s ease;
+}
+.drawer-viewdetails:hover { background: var(--ai-lighter); }
+
+/* ===========================================================================
+   Post approval card — Figma "Social Media Approval Card" (10746:13684)
+   ===========================================================================
+   Sits in a thread wherever the agent produced a post that needs a decision. Related
+   to .automation-card-approval above but a different object: that one commits a
+   standing automation, this one approves a single piece of content, so it carries the
+   whole artifact — date, destinations, media, caption — inline. */
+.post-approval {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 0 16px;
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: var(--primary);
+  box-shadow: 0 2px 8px rgba(213, 213, 213, .5);
+  overflow: hidden;
+}
+/* Resolved cards stay in the thread as a record, muted so they stop competing with
+   whatever still needs a decision. */
+.post-approval.is-approved,
+.post-approval.is-denied { box-shadow: none; background: var(--accent); }
+
+.pa-head { display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; }
+/* Outlined AI tag. The hand-wave glyph is Font Awesome Pro, so it's the exported asset
+   the marketing calendar already ships. */
+.pa-tag {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 9px;
+  border: 1px solid var(--ai-dark);
+  border-radius: 8px;
+  background: var(--drawer-tint, #F9F7FD);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ai-darker);
+  white-space: nowrap;
+}
+.pa-tag img { width: 16px; height: 16px; display: block; }
+.pa-headline {
+  flex: 1;
+  min-width: 0;
+  padding-left: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pa-when { flex-shrink: 0; display: inline-flex; align-items: center; gap: 12px; font-size: 12px; line-height: 16px; color: var(--text-light); }
+.pa-when .pa-dot { width: 8px; height: 8px; border-radius: 666px; background: var(--ai); }
+
+.pa-intro { margin: 0; padding: 0 24px; font-size: 14px; line-height: 20px; color: var(--text); }
+
+/* The artifact panel — a tinted inset so the content reads as the thing under review
+   rather than more chat. */
+.pa-artifact {
+  margin: 0 24px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  background: var(--accent);
+}
+.pa-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pa-label { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--text); }
+.pa-value { font-size: 14px; line-height: 20px; color: var(--text); overflow-wrap: anywhere; }
+.pa-account { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; color: var(--text); }
+.pa-account i { flex-shrink: 0; width: 16px; font-size: 16px; line-height: 1; text-align: center; }
+
+/* Content column + media rail. Wraps on its own rather than at a breakpoint: the card
+   lives inside the drawer, and the drawer is user-resizable, so a viewport media query
+   is the wrong axis — it reports 1500px while the drawer sits at 480px. A flex-basis
+   floor on the content column makes the 150px rail drop below it exactly when the two
+   stop fitting, with no query and no container-query containment on the thread. */
+.pa-cols { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; width: 100%; }
+.pa-main { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+
+/* Per-platform tab strip. Four tabs, since Meta covers Facebook and Instagram — that
+   grouping is specific to this card; the calendar's preview modal splits all five. */
+.pa-tabs { display: flex; align-items: stretch; width: 100%; min-width: 0; overflow-x: auto; background: var(--primary); border: 1px solid var(--stroke); border-radius: 8px; }
+.pa-tab {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 10px 22px;
+  border: 0;
+  border-bottom: 1px solid var(--stroke);
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text-light);
+  cursor: pointer;
+  transition: color .15s ease, background .15s ease;
+}
+.pa-tab:hover { color: var(--text); background: var(--accent); }
+.pa-tab.is-active { border-bottom-color: transparent; border-right: 1px solid var(--stroke); background: var(--primary); color: var(--ai); }
+.pa-tab:first-child.is-active { border-radius: 8px 0 0 0; }
+.pa-tabs-fill { flex: 1; min-width: 0; border-bottom: 1px solid var(--stroke); }
+
+/* 150px media frame, smaller than the preview modal's 250px — this is a card in a
+   thread, not a full-width dialog. */
+.pa-media-wrap { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.pa-media {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pa-media-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pa-media-nav {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 1000px;
+  background: var(--stroke);
+  color: var(--text);
+  font-size: 8px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: .9;
+}
+.pa-media-nav:hover { opacity: 1; background: var(--stroke-dark); }
+.pa-dots { display: flex; gap: 8px; align-items: center; }
+.pa-dotbtn { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 100px; background: #D8C8FA; cursor: pointer; transition: background .15s ease; }
+.pa-dotbtn.is-active { background: var(--ai); }
+
+/* Bottom bar: actions left, reply arrow pinned right. */
+.pa-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 24px; }
+.pa-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pa-btn {
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: var(--mk-subtle, #F5F5F5);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.pa-btn:hover { background: var(--stroke); }
+.pa-btn--primary { background: var(--ai-dark); border-color: var(--ai-dark); color: #fff; }
+.pa-btn--primary:hover { background: var(--ai-darker); border-color: var(--ai-darker); }
+.pa-btn--outline { background: var(--primary); border-color: var(--ai); color: var(--ai-dark); }
+.pa-btn--outline:hover { background: var(--ai-lighter); }
+
+.pa-reply {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--mk-subtle, #F5F5F5);
+  color: var(--text);
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.pa-reply:hover { background: var(--ai-lighter); color: var(--ai-dark); }
+
+.pa-resolved { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; line-height: 20px; }
+.pa-resolved--approved { color: var(--success-dark); }
+.pa-resolved--denied { color: var(--text-light); }
+
+/* ---------- Reply context, above the composer ----------
+   Only rendered while replying to a card. The 3px bar plus the italic excerpt are the
+   quote convention; the label says what kind of thing is being edited, and the
+   timestamp is the post's publish date, not the message time. */
+.pa-replybar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--primary);
+}
+.pa-replybar[x-cloak] { display: none !important; }
+.pa-replybar-accent { flex-shrink: 0; align-self: stretch; width: 3px; min-height: 36px; border-radius: 1.5px; background: var(--text-lightest); }
+.pa-replybar-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow: hidden; color: var(--text); }
+.pa-replybar-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; font-size: 10px; letter-spacing: .8px; white-space: nowrap; }
+.pa-replybar-label { font-weight: 700; text-transform: uppercase; }
+.pa-replybar-time { font-weight: 400; color: var(--text); }
+/* Two lines then ellipsis — enough to identify the post without pushing the composer
+   down the panel. */
+.pa-replybar-excerpt {
+  font-size: 13px;
+  font-style: italic;
+  line-height: 18px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pa-replybar-thumb { flex-shrink: 0; width: 50px; height: 50px; object-fit: cover; border-radius: 4px; display: block; }
+.pa-replybar-x {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-light);
+  cursor: pointer;
+}
+.pa-replybar-x:hover { color: var(--text-dark); background: var(--stroke); }
+
+/* The same quote, left behind on the sent message. Right-aligned with the user bubble
+   it belongs to, and narrower — it's a reference, not the message. */
+.drawer-msg-replywrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.pa-replyref {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 320px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent);
+}
+.pa-replyref-accent { flex-shrink: 0; align-self: stretch; width: 3px; border-radius: 1.5px; background: var(--text-lightest); }
+.pa-replyref-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pa-replyref-label { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--text-light); }
+.pa-replyref-excerpt {
+  font-size: 12px;
+  font-style: italic;
+  line-height: 16px;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pa-replyref-thumb { flex-shrink: 0; width: 28px; height: 28px; object-fit: cover; border-radius: 4px; display: block; }
+
+/* When the rail has wrapped under the content it should centre rather than sit left. */
+.pa-cols > .pa-media-wrap:not(:only-child) { margin-inline: auto; }
+
+/* Narrow viewport: trims the card's own padding. The column stacking is handled by
+   flex-wrap above, not here — that has to respond to the drawer, not the viewport. */
+@media (max-width: 900px) {
+  .pa-artifact { margin: 0 16px; padding: 16px; }
+  .pa-intro, .pa-bar { padding: 0 16px; }
+  .pa-replybar-thumb { width: 40px; height: 40px; }
+}

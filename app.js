@@ -35,6 +35,7 @@ const DEMO_OPTIONS = [
   { id: 'followup', icon: 'fa-circle-question', label: 'Follow up questions' },
   { id: 'tool', icon: 'fa-wrench', label: 'Tool call flow demo' },
   { id: 'approval-v2', icon: 'fa-paper-plane', label: 'Final send approval flow' },
+  { id: 'post-approval', icon: 'fa-calendar-check', label: 'Post approval cards' },
 ];
 
 const FOLLOWUP_QUESTIONS = [
@@ -243,6 +244,259 @@ const AUTOMATION_PLANS = {
     ],
   },
 };
+
+/* ===========================================================================
+   Created automations — the Chats sidebar's Automations entry
+   ===========================================================================
+   Implements Figma 10953:24863: the Chats sidebar gains an "Automations" row above
+   the chat sections, which drills into a list of the automations that exist, and
+   picking one opens its thread.
+
+   An automation's thread is just a chat: same object shape, same renderer, with
+   `run-divider` messages marking where one run ends and the next begins. That's why
+   there's no separate thread component — selecting an automation only sets
+   selectedChatId, and the composer, header and scroller all keep working.
+
+   Automations live in their own `automationIds` list rather than chatSidebarOrder, so
+   they stay out of All Chats and out of chat search.
+
+   `state` drives the leading dot and the entry row's summary:
+     new     an unread run is waiting            (counts toward the badge)
+     error   the last run failed                 (counts toward the badge)
+     ok      ran fine, nothing to look at
+     paused  not currently running               (muted dot)
+
+   Every run carries a divider, including the earliest. The design only draws one
+   above the latest run, leaving the run before it unlabelled — fine in a static frame
+   scrolled to the bottom, but in a real thread you can't tell what you're looking at. */
+const AUTOMATION_THREADS = [
+  /* The scripted example from Figma 10958:25323: a run that produced a batch of posts
+     needing approval. First in the list because it's the one worth opening. */
+  {
+    id: 'auto-weekly-posts',
+    name: 'Weekly Post Schedule',
+    schedule: 'Every Monday at 7:00 AM',
+    state: 'new',
+    runs: [
+      {
+        label: 'Previous run · Mon Jun 1, 7:00 AM',
+        messages: [
+          { type: 'ai', text: '7 posts drafted and scheduled across the week. You approved six and asked me to redo the Thursday one.' },
+          { type: 'ai', text: "All good, I've made those edits for you." },
+        ],
+      },
+      {
+        label: 'Latest run · Today 7:00 AM',
+        messages: [
+          { type: 'ai', text: 'Here are 7 social media posts ready for your approval' },
+          () => mkPostApproval({
+            headline: 'Monday Social Post',
+            editMode: 'global',
+            intro: 'The first post, which is set to publish later today, will be about your new listing at 1313 Alaska Drive.',
+          }),
+          () => mkPostApproval({
+            headline: 'Tuesday Social Post',
+            editMode: 'per-platform',
+            publishDate: 'August 10, 2026 at 8:15 AM',
+            intro: 'Tuesday’s post is a market snapshot. I wrote it per platform — LinkedIn and X read differently from the rest.',
+            caption: 'Bellingham’s median sale price held in the mid-$600,000s through June, with more homes on the market than this time last year.',
+            perPlatform: {
+              x: { caption: 'Bellingham median sale price: still mid-$600Ks in June. More inventory than last year. #pnwrealestate' },
+              linkedin: { caption: 'June data has Bellingham’s median sale price holding in the mid-$600,000s, with inventory up year over year. For sellers that means pricing matters more than it did in 2024; for buyers it means room to compare. Happy to walk through what it means for a specific street.' },
+            },
+          }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'auto-daily-leads',
+    name: 'Daily Lead Follow-up',
+    schedule: 'Mon-Fri · 8:00 AM',
+    state: 'new',
+    runs: [
+      {
+        label: 'Previous run · Yesterday 8:00 AM',
+        messages: [
+          { type: 'ai', text: '6 leads had gone quiet for three days or more. I drafted a follow-up for each and sent them — Marcus Chen and Dana Whitfield both replied within the hour.' },
+          { type: 'user', text: 'nice. loop me in if anyone asks about financing' },
+          { type: 'ai', text: "Will do — I'll route financing questions straight to you instead of answering them myself." },
+        ],
+      },
+      {
+        label: 'Latest run · Today 8:00 AM',
+        messages: [
+          { type: 'ai', text: '9 leads to follow up with today: 3 are new from the Maple Dr open house, and 6 have gone quiet since last week. Drafts are ready for all nine.' },
+          { type: 'user', text: 'send the open house ones, hold the rest for now' },
+          { type: 'ai', text: 'Sent the three open-house follow-ups. The other six are saved as drafts — want me to revisit them Thursday if they still have not replied?' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'auto-pipeline-review',
+    name: 'Weekly Pipeline Review',
+    schedule: 'Mondays · 9:00 AM',
+    state: 'new',
+    runs: [
+      {
+        label: 'Previous run · Mon Jun 1, 9:00 AM',
+        messages: [
+          { type: 'ai', text: '14 active deals. Two are past their inspection deadline: 88 Birch St and 212 Birchwood Ln. Everything else is on schedule.' },
+          { type: 'user', text: 'whats holding up birch st' },
+          { type: 'ai', text: "The inspection report came back on the 28th and the repair addendum hasn't been sent yet. That one's on our side." },
+        ],
+      },
+      {
+        label: 'Latest run · Mon Jun 8, 9:00 AM',
+        messages: [
+          { type: 'ai', text: '16 active deals, up two from last week. 88 Birch St cleared its addendum. One new risk: 3301 Harbor View Ct has an appraisal due Friday with no appointment booked yet.' },
+          { type: 'user', text: 'book it and tell the sellers' },
+          { type: 'ai', text: "Appraisal is booked for Thursday at 2 pm and I've let the Harbor View sellers know. I'll confirm once the appraiser checks in." },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'auto-listing-alert',
+    name: 'New Listing Alert',
+    schedule: 'Event-triggered (MLS)',
+    state: 'error',
+    runs: [
+      {
+        label: 'Previous run · Sat Jun 6, 11:42 AM',
+        messages: [
+          { type: 'ai', text: '2 new listings matched your saved searches in Bellingham. I sent both to the buyers watching that price band — 7 contacts in total.' },
+        ],
+      },
+      {
+        label: 'Latest run · Today 6:14 AM',
+        messages: [
+          { type: 'ai', text: "I couldn't finish this run. The MLS feed returned an authentication error, so I never got the new listings and nothing was sent. Reconnecting the MLS credentials under Tools & Connectors should clear it — want me to retry after that?" },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'auto-price-drop',
+    name: 'Price Drop Notification',
+    schedule: 'Event-triggered',
+    state: 'paused',
+    runs: [
+      {
+        label: 'Last run before pausing · Fri May 29, 3:20 PM',
+        messages: [
+          { type: 'ai', text: '90 Sunset Ter dropped to $649,000. I notified the 11 buyers who had it saved.' },
+          { type: 'user', text: "let's pause this one, it's too noisy during the spring rush" },
+          { type: 'ai', text: "Paused. It won't run again until you turn it back on, and I'll keep tracking the drops so you can catch up when you do." },
+        ],
+      },
+    ],
+  },
+];
+
+/* Flattens each automation's runs into one message list, putting a `run-divider`
+   ahead of every run. The divider is a message rather than a wrapper so the thread
+   stays a flat array — which is what the scroller, the search indexer and the
+   composer all already assume. */
+function mkAutomationChats() {
+  const out = {};
+  AUTOMATION_THREADS.forEach(auto => {
+    const messages = [];
+    auto.runs.forEach(run => {
+      messages.push({ type: 'run-divider', label: run.label });
+      // A run entry may be a plain message or a thunk. Thunks are for messages that
+      // carry their own mutable state — an approval card owns its carousel position
+      // and selected tab, so each one has to be built fresh rather than shallow-copied
+      // from a shared literal.
+      run.messages.forEach(m => messages.push(typeof m === 'function' ? m() : { ...m }));
+    });
+    out[auto.id] = {
+      name: auto.name,
+      role: 'automation',
+      actions: [],
+      messages,
+      // Shown in the thread header next to the title.
+      schedule: auto.schedule,
+    };
+  });
+  return out;
+}
+
+/* ===========================================================================
+   Post approval cards — Figma "Social Media Approval Card" (10746:13684)
+   ===========================================================================
+   Shown in a thread whenever the agent produces a post that needs a decision, whether
+   the user asked for it in chat or an automation run created it. The card carries the
+   whole artifact (date, destinations, media, caption) so approving never requires
+   opening anything else.
+
+   Two designed variants, keyed off the post's edit mode — the same global vs
+   per-platform split the calendar's preview modal uses:
+     global        one caption and media set, destinations as a flat list
+     per-platform  a tab strip, each tab with its own destinations/media/caption
+
+   One detail differs from the preview modal: here the per-platform strip groups
+   Facebook and Instagram into a single "Meta" tab, so it's four tabs rather than five.
+   That's what the component draws, so that's what MK_APPROVAL_TABS encodes.
+
+   The blog variant is NOT in the Figma file — it's derived from the blog body of the
+   preview modal plus the "Edit Blog Directly" action, so blog posts created in chat
+   have a card too. Flagged here so nobody mistakes it for a designed spec. */
+const MK_APPROVAL_TABS = [
+  { key: 'meta', label: 'Meta', icon: 'fa-meta', platforms: ['facebook', 'instagram'] },
+  { key: 'tiktok', label: 'TikTok', icon: 'fa-tiktok', platforms: ['tiktok'] },
+  { key: 'linkedin', label: 'LinkedIn', icon: 'fa-linkedin', platforms: ['linkedin'] },
+  { key: 'x', label: 'X', icon: 'fa-x-twitter', platforms: ['x'] },
+];
+
+/* The connected accounts, for the "Publishing To" rows. Deliberately a second copy of
+   marketing.js's MK_PLATFORMS rather than a reference to it: app.js is loaded by all
+   fourteen shells and marketing.js by only two, so reaching across would break the
+   other twelve the moment an approval card appeared there. */
+const APPROVAL_ACCOUNTS = {
+  facebook:  { label: 'Facebook',  icon: 'fa-facebook',  color: '#1877F2', account: 'BKT Washington (Feed and Story)' },
+  instagram: { label: 'Instagram', icon: 'fa-instagram', color: '#E4405F', account: 'BKT Washington (Feed and Story)' },
+  tiktok:    { label: 'TikTok',    icon: 'fa-tiktok',    color: '#111111', account: '@bkt_washington' },
+  linkedin:  { label: 'LinkedIn',  icon: 'fa-linkedin',  color: '#0A66C2', account: 'BKT Washington' },
+  x:         { label: 'X',         icon: 'fa-x-twitter', color: '#111111', account: '@bkt_washington' },
+};
+
+const APPROVAL_MEDIA = [
+  'assets/thumb-exterior-dusk.svg', 'assets/thumb-exterior-day.svg',
+  'assets/thumb-interior.svg', 'assets/thumb-market-report.svg',
+];
+
+const APPROVAL_CAPTION = '✨ Just Listed! ✨ Welcome to 1313 Alaska Drive — a beautifully maintained home that perfectly blends comfort and style. Featuring 2 spacious bedrooms, 3 full bathrooms, and thoughtful design throughout, this home offers flexible living for today’s lifestyle. Priced at $599K, it’s an incredible opportunity to own a standout property in a great location. Whether you’re entertaining guests or enjoying a quiet night in, this home checks all the boxes. #beautifulhome #pnw #realestate';
+
+/* Builds one approval-card message. `overrides` lets a caller vary the parts that
+   actually differ between cards (headline, intro, caption, date, edit mode) without
+   restating the whole artifact each time. */
+function mkPostApproval(overrides = {}) {
+  const kind = overrides.kind || 'social';
+  return {
+    type: 'post-approval',
+    kind,
+    editMode: overrides.editMode || 'global',
+    headline: overrides.headline || (kind === 'blog' ? 'Publish Blog Post' : 'Schedule Social Post'),
+    intro: overrides.intro || 'Take a look at the content I’ve created for you. After you approve this post, I’ll go ahead and put it on your calendar for publishing.',
+    time: overrides.time || '1h ago',
+    unread: overrides.unread !== false,
+    state: 'pending',
+    // Carousel position and selected platform tab are per-card, so two cards in the
+    // same thread don't move together.
+    mediaIndex: 0,
+    tab: 'meta',
+    post: {
+      publishDate: overrides.publishDate || 'August 9, 2026 at 12:30 PM',
+      title: overrides.title || 'Bellingham Real Estate Market Update',
+      caption: overrides.caption || APPROVAL_CAPTION,
+      media: overrides.media || APPROVAL_MEDIA.slice(),
+      platforms: overrides.platforms || ['facebook', 'instagram', 'tiktok', 'linkedin', 'x'],
+      perPlatform: overrides.perPlatform || {},
+    },
+  };
+}
 
 const TOOL_DEMO_SEQUENCE = [
   {
@@ -722,6 +976,17 @@ function app() {
       state: 'idle', // 'idle' | 'loading' | 'success' | 'exiting'
     },
 
+    /* ---------- Replying to an approval card ----------
+       Set by the card's reply arrow, cleared by the chip's × or by sending. While it's
+       set, a reply-context chip sits above the composer naming the post being edited —
+       that chip exists only in this state, which is the point: the composer is
+       otherwise addressed to the thread, not to one post in it. */
+    replyTarget: null,
+    approvalTabs: MK_APPROVAL_TABS,
+    accountMeta(key) {
+      return APPROVAL_ACCOUNTS[key] || { label: key, icon: 'fa-share-nodes', color: '#666666', account: '' };
+    },
+
     // Chat search (Chats tab) — mirrors shared/gabbi-drawer.js's setupChatSearch():
     // live, 3-char minimum, scored across title > toolcall/"artifact" > message,
     // recency tiebreak, single best highlighted snippet per chat.
@@ -809,6 +1074,64 @@ function app() {
       'pin-1', 'pin-2', 'pin-3',
       'all-1', 'all-2', 'all-3', 'all-4', 'all-5', 'all-6', 'all-7', 'all-8', 'all-9', 'all-10', 'all-11',
     ],
+
+    /* ---------- Automations in the Chats sidebar ----------
+       Two views of the same sidebar: 'chats' is the normal list with an Automations
+       entry row on top, 'automations' is that row drilled into. Deliberately not a
+       third sidebarTab — Jobs/Chats is a persistent toggle, this is a drill-down that
+       the breadcrumb comes back out of.
+       Kept out of chatSidebarOrder so automations don't leak into All Chats or search;
+       their threads still live in `chats`, since a thread is a chat here. */
+    chatsView: 'chats', // 'chats' | 'automations'
+    automationIds: AUTOMATION_THREADS.map(a => a.id),
+    automationMeta: AUTOMATION_THREADS.reduce((acc, a) => {
+      acc[a.id] = { id: a.id, name: a.name, schedule: a.schedule, state: a.state, runCount: a.runs.length };
+      return acc;
+    }, {}),
+
+    get automationList() {
+      return this.automationIds.map(id => this.automationMeta[id]).filter(Boolean);
+    },
+    // Things wanting attention: unread runs plus failures. Drives the entry row's badge.
+    get automationAlertCount() {
+      return this.automationList.filter(a => a.state === 'new' || a.state === 'error').length;
+    },
+    // "2 New · 1 Error" — only the parts that apply, so a quiet list reads "4 automations".
+    get automationSummary() {
+      const list = this.automationList;
+      const parts = [];
+      const newCount = list.filter(a => a.state === 'new').length;
+      const errCount = list.filter(a => a.state === 'error').length;
+      if (newCount) parts.push(`${newCount} New`);
+      if (errCount) parts.push(`${errCount} Error${errCount === 1 ? '' : 's'}`);
+      if (!parts.length) parts.push(`${list.length} automation${list.length === 1 ? '' : 's'}`);
+      return parts.join(' · ');
+    },
+    get viewingAutomation() {
+      return Boolean(this.activeChat) && this.activeChat.role === 'automation';
+    },
+
+    openAutomationsList() {
+      this.chatsView = 'automations';
+      this.sidebarTab = 'chats';
+      this.chatSearchQuery = '';
+      this.chatSearchActive = false;
+    },
+    backToAllChats() {
+      this.chatsView = 'chats';
+      // Leaving the list shouldn't strand the thread of an automation you can no longer
+      // see in the sidebar, so drop the selection when one was open.
+      if (this.viewingAutomation) this.selectedChatId = null;
+    },
+    selectAutomation(id) {
+      const meta = this.automationMeta[id];
+      if (!meta) return;
+      this.selectedChatId = id;
+      // Opening it is what marks the run as seen; an errored one stays flagged, since
+      // reading about a failure doesn't fix it.
+      if (meta.state === 'new') meta.state = 'ok';
+      this.$nextTick(() => this.scrollThreadToBottom());
+    },
     // Chats created via startNewChat() → sendMessage()'s lazy-creation path (mirrors
     // shared/gabbi-drawer.js's addChatSidebarItem(), which inserts at the top of "All
     // chats"). The static <li> rows above cover the seed data; this array is rendered
@@ -816,6 +1139,10 @@ function app() {
     newChatIds: [],
 
     chats: {
+      // An automation's thread is a chat like any other, so it goes in here and the
+      // existing renderer handles it — see mkAutomationChats().
+      ...mkAutomationChats(),
+
       'pin-1': {
         name: 'Riverside listing follow-up',
         role: 'ops',
@@ -1257,6 +1584,14 @@ function app() {
       const chat = this.activeChat;
       if (!chat) return;
 
+      // Replying to an approval card is its own exchange: the message is about one
+      // post, so it carries that post's reference and gets answered directly, rather
+      // than dropping into the demo picker the way an open-ended prompt does.
+      if (this.replyTarget) {
+        this.sendApprovalReply(chat, value);
+        return;
+      }
+
       chat.messages.push({ type: 'user', text: value });
       this.composerText = '';
       this.sendState = 'loading';
@@ -1265,6 +1600,32 @@ function app() {
         this.autoGrow(this.$refs.composerTextarea);
         this.scrollThreadToBottom();
       });
+    },
+
+    /* Sends an edit request against the post named by the reply chip. The user message
+       keeps a copy of the chip's label and excerpt, so scrolling back later still shows
+       which post the request was about — the chip itself is gone by then. */
+    async sendApprovalReply(chat, value) {
+      const target = this.replyTarget;
+      chat.messages.push({
+        type: 'user',
+        text: value,
+        replyTo: { label: target.label, excerpt: target.excerpt, thumb: target.thumb },
+      });
+      this.composerText = '';
+      this.replyTarget = null;
+      this.sendState = 'loading';
+      chat.messages.push({ type: 'loading', label: 'Reworking that post' });
+      this.$nextTick(() => {
+        this.autoGrow(this.$refs.composerTextarea);
+        this.scrollThreadToBottom();
+      });
+
+      await new Promise(r => setTimeout(r, 1100));
+      chat.messages.pop(); // drop the loader
+      this.sendState = 'idle';
+      chat.messages.push({ type: 'ai', text: "All good, I've made those edits for you." });
+      this.$nextTick(() => this.scrollThreadToBottom());
     },
 
     // Turns the user's prompt into a contextual "Reaching out…"-style loading label,
@@ -1308,6 +1669,9 @@ function app() {
           break;
         case 'tool':
           this.runToolCallDemo(chat);
+          break;
+        case 'post-approval':
+          this.runPostApprovalDemo(chat);
           break;
         case 'approval-v2':
           this.runApprovalV2Demo(chat);
@@ -1433,11 +1797,13 @@ function app() {
        Automation - Weekly Social Post Schedule"), not the 38-char truncation of the
        opening prompt that sendMessage() would derive. */
     async planAutomation(planId) {
-      const plan = AUTOMATION_PLANS[planId];
-      if (!plan) {
+      if (!AUTOMATION_PLANS[planId]) {
         console.warn('[automations] no such plan:', planId);
         return;
       }
+      // The id is the map key, so carry it on the plan — the approval card needs it to
+      // name the automation it creates.
+      const plan = { id: planId, ...AUTOMATION_PLANS[planId] };
 
       this.drawerOpen = true;
       this.activeAgent = 'coordinator';
@@ -1488,6 +1854,8 @@ function app() {
       const kept = (answers || []).filter(a => a && a.answer && a.answer !== '(skipped)');
       chat.messages.push({
         type: 'automation-approval',
+        // Carried so approving can mint the automation's id from the plan it came from.
+        planId: plan.id || 'plan',
         title: 'Approve Automation',
         intro: "I've gone ahead and prepared your automation. Ready to add it?",
         name: plan.name,
@@ -1501,6 +1869,9 @@ function app() {
     resolveAutomationApproval(msg, chat, decision) {
       if (!msg || msg.state !== 'pending') return;
       msg.state = decision;
+      // Approving is what actually creates it, so this is where it joins the
+      // Automations list in the Chats sidebar.
+      if (decision === 'approved') this.registerAutomation(msg);
       chat.messages.push({
         type: 'ai',
         text: decision === 'approved'
@@ -1510,6 +1881,145 @@ function app() {
           : `No problem — I haven't added “${msg.name}”. The plan is saved in this thread, so tell me what to change and I'll rework it.`,
       });
       this.$nextTick(() => this.scrollThreadToBottom());
+    },
+
+    /* Adds a just-approved automation to the Chats sidebar's Automations list, with a
+       thread of its own. It has no runs yet, so instead of run history the thread opens
+       with what it's waiting for — otherwise clicking straight in lands on nothing.
+
+       Goes to the top of the list, since you've just made it and that's where you'll
+       look. State is 'ok' rather than 'new': 'new' means an unread run is waiting, and
+       nothing has run yet, so it shouldn't inflate the attention badge. */
+    registerAutomation(msg) {
+      // The same suggestion can be planned more than once, so the id is de-duped
+      // rather than overwriting the earlier automation.
+      let id = `auto-${msg.planId}`;
+      let n = 2;
+      while (this.automationMeta[id]) id = `auto-${msg.planId}-${n++}`;
+
+      this.chats[id] = {
+        name: msg.name,
+        role: 'automation',
+        actions: [],
+        schedule: msg.trigger,
+        messages: [
+          { type: 'run-divider', label: 'Created just now' },
+          {
+            type: 'ai',
+            text: `This automation is set up and waiting on its trigger: ${msg.trigger}. Nothing has run yet — I'll post each run in this thread as it happens.`,
+          },
+        ],
+      };
+      this.automationMeta[id] = { id, name: msg.name, schedule: msg.trigger, state: 'ok', runCount: 0 };
+      this.automationIds.unshift(id);
+      return id;
+    },
+
+    /* ============== Post approval cards ============== */
+
+    /* Demo-picker entry: the agent comes back with a batch, one global and one
+       per-platform, so both designed variants are on screen at once — and a blog card,
+       since a chat can produce either kind. */
+    runPostApprovalDemo(chat) {
+      chat.messages.push({ type: 'ai', text: 'Here are 3 posts ready for your approval.' });
+      chat.messages.push(mkPostApproval({
+        headline: 'Schedule Social Post',
+        editMode: 'global',
+        time: 'just now',
+      }));
+      chat.messages.push(mkPostApproval({
+        headline: 'Schedule Social Post',
+        editMode: 'per-platform',
+        time: 'just now',
+        publishDate: 'August 11, 2026 at 9:00 AM',
+        caption: 'Open house this Saturday, 11–2, at 1313 Alaska Drive. Come see the chef’s kitchen in person.',
+        perPlatform: {
+          x: { caption: 'Open house Sat 11–2 · 1313 Alaska Drive. Come take a look. #pnwrealestate' },
+          linkedin: { caption: 'Hosting an open house this Saturday from 11 to 2 at 1313 Alaska Drive. A good look at what mid-$500s buys in this corridor — message me to arrange a private walkthrough instead.' },
+        },
+      }));
+      chat.messages.push(mkPostApproval({
+        kind: 'blog',
+        time: 'just now',
+        publishDate: 'August 12, 2026 at 7:00 AM',
+        title: 'What $600k buys you in Bellingham right now',
+        intro: 'Here’s the blog post draft. Approve it and I’ll schedule it to publish on your site.',
+      }));
+      this.$nextTick(() => this.scrollThreadToBottom());
+    },
+
+    // Which accounts a card lists. Global shows them all; per-platform shows only the
+    // ones belonging to the selected tab, since that tab is what you're reviewing.
+    approvalAccounts(msg) {
+      if (!msg) return [];
+      if (msg.editMode !== 'per-platform') return msg.post.platforms;
+      const tab = MK_APPROVAL_TABS.find(t => t.key === msg.tab) || MK_APPROVAL_TABS[0];
+      return tab.platforms.filter(p => msg.post.platforms.includes(p));
+    },
+    // Per-platform cards can override the caption per tab; unset tabs read through to
+    // the shared one, same as the calendar's preview modal.
+    approvalCaption(msg) {
+      if (!msg) return '';
+      if (msg.editMode !== 'per-platform') return msg.post.caption;
+      const per = msg.post.perPlatform[msg.tab];
+      return (per && per.caption) || msg.post.caption;
+    },
+    approvalMedia(msg) {
+      if (!msg) return [];
+      if (msg.editMode === 'per-platform') {
+        const per = msg.post.perPlatform[msg.tab];
+        if (per && per.media) return per.media;
+      }
+      return msg.post.media;
+    },
+    approvalStepMedia(msg, delta) {
+      const n = this.approvalMedia(msg).length;
+      if (!n) return;
+      msg.mediaIndex = (msg.mediaIndex + delta + n) % n;
+    },
+    approvalSelectTab(msg, key) {
+      msg.tab = key;
+      msg.mediaIndex = 0; // each tab has its own media set
+    },
+
+    resolvePostApproval(msg, chat, decision) {
+      if (!msg || msg.state !== 'pending') return;
+      msg.state = decision;
+      msg.unread = false;
+      // Approving this card shouldn't leave a reply chip pointing at it.
+      if (this.replyTarget && this.replyTarget.msg === msg) this.replyTarget = null;
+      const what = msg.kind === 'blog' ? 'blog post' : 'post';
+      chat.messages.push({
+        type: 'ai',
+        text: decision === 'approved'
+          ? `Approved — I've put the ${what} on your calendar for ${msg.post.publishDate}.`
+          : `Understood, I won't publish that ${what}. Tell me what missed the mark and I'll take another run at it.`,
+      });
+      this.$nextTick(() => this.scrollThreadToBottom());
+    },
+
+    /* The reply arrow. Captures what the chip needs to show rather than a live
+       reference to the card's fields, except `msg` — kept so sending can tie the reply
+       back to the right card, and so approving can dismiss a stale chip. */
+    startApprovalReply(msg) {
+      if (!msg) return;
+      const media = this.approvalMedia(msg);
+      this.replyTarget = {
+        msg,
+        label: msg.kind === 'blog' ? 'Editing blog post' : 'Editing social post',
+        timestamp: msg.post.publishDate,
+        excerpt: msg.kind === 'blog' ? msg.post.title : this.approvalCaption(msg),
+        thumb: media[msg.mediaIndex] || media[0] || null,
+      };
+      this.$nextTick(() => {
+        const ta = this.$refs.composerTextarea;
+        if (!ta) return;
+        this.autoGrow(ta);
+        ta.focus();
+      });
+    },
+    cancelApprovalReply() {
+      this.replyTarget = null;
     },
 
     // ============== Tool-call chain (with a mid-chain permission gate) ==============

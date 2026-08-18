@@ -165,10 +165,20 @@
     <!-- Body: AI Coordinator (Jobs/Chats) -->
     <div class="drawer-body" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }" x-show="activeAgent === 'coordinator'">
       <aside class="drawer-sidebar" :class="{ 'is-collapsed': sidebarCollapsed }" aria-label="Chats and jobs" :aria-hidden="sidebarCollapsed">
-        <div class="drawer-tabtoggle" role="tablist">
+        <!-- Drilled into the automations list, the breadcrumb takes the toggle's slot —
+             per the design, and because Jobs/Chats isn't a meaningful choice from
+             inside a drill-down. -->
+        <div class="drawer-tabtoggle" role="tablist" x-show="!(sidebarTab === 'chats' && chatsView === 'automations')">
           <button type="button" role="tab" :class="{ 'is-active': sidebarTab === 'jobs' }" @click="sidebarTab = 'jobs'">Jobs</button>
           <button type="button" role="tab" :class="{ 'is-active': sidebarTab === 'chats' }" @click="sidebarTab = 'chats'">Chats</button>
         </div>
+
+        <button type="button" class="drawer-routine-back"
+                x-show="sidebarTab === 'chats' && chatsView === 'automations'"
+                @click="backToAllChats()">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          <span>Back to all chats</span>
+        </button>
 
         <div class="drawer-quickbar" :class="{ 'is-search-active': chatSearchActive }">
           <button type="button" class="drawer-quickbar-btn" aria-label="New chat" title="New chat" @click="startNewChat()">
@@ -235,7 +245,46 @@
         <!-- Chats tab -->
         <div class="drawer-chat-section-wrap" x-show="sidebarTab === 'chats'"
              x-transition:enter="tabswap-enter" x-transition:enter-start="tabswap-enter-start" x-transition:enter-end="tabswap-enter-end">
-          <div class="drawer-chat-search-results" x-show="chatSearchQuery.length > 0">
+
+          <!-- ===== Automations entry row =====
+               Sits above the chat sections and drills into the list below. Hidden while
+               searching, since search covers chats and these aren't in that index. -->
+          <button type="button" class="drawer-routine-row drawer-routine-row--entry"
+                  x-show="chatsView === 'chats' && chatSearchQuery.length === 0"
+                  aria-label="View your automations" @click="openAutomationsList()">
+            <span class="drawer-routine-dot"></span>
+            <span class="drawer-routine-text">
+              <span class="drawer-routine-name">Automations</span>
+              <span class="drawer-routine-sub" x-text="automationSummary"></span>
+            </span>
+            <span class="drawer-routine-count" x-show="automationAlertCount > 0" x-text="automationAlertCount"></span>
+            <i class="fa-solid fa-chevron-right drawer-routine-chev" aria-hidden="true"></i>
+          </button>
+
+          <!-- ===== Automations list (drilled in) =====
+               No x-transition here on purpose. Pairing it with x-show on an element
+               toggled at runtime strands the element: Alpine drives those transitions
+               from requestAnimationFrame, and if a frame never comes the class swap
+               never completes and x-show's display:none is left in place. Same reason
+               the post modal's scrim uses x-if plus a CSS animation. -->
+          <div class="drawer-routine-list" x-show="chatsView === 'automations'">
+            <template x-for="auto in automationList" :key="auto.id">
+              <button type="button" class="drawer-routine-row"
+                      :class="{ 'is-selected': selectedChatId === auto.id }"
+                      :aria-label="'Open the ' + auto.name + ' automation'"
+                      @click="selectAutomation(auto.id)">
+                <span class="drawer-routine-dot"
+                      :class="{ 'is-alert': auto.state === 'error', 'is-muted': auto.state === 'paused' }"></span>
+                <span class="drawer-routine-text">
+                  <span class="drawer-routine-name" x-text="auto.name"></span>
+                  <span class="drawer-routine-sub" x-text="auto.schedule"></span>
+                </span>
+                <i class="fa-solid fa-chevron-right drawer-routine-chev" aria-hidden="true"></i>
+              </button>
+            </template>
+          </div>
+
+          <div class="drawer-chat-search-results" x-show="chatsView === 'chats' && chatSearchQuery.length > 0">
             <template x-if="chatSearchQuery.trim().length < 3">
               <div class="drawer-chat-search-empty">
                 <i class="fa-regular fa-keyboard"></i>
@@ -265,7 +314,7 @@
             </template>
           </div>
 
-          <div class="drawer-chat-section" x-show="chatSearchQuery.length === 0 && hasVisiblePinnedChats">
+          <div class="drawer-chat-section" x-show="chatsView === 'chats' && chatSearchQuery.length === 0 && hasVisiblePinnedChats">
             <div class="drawer-chat-section-head">
               <span>Pinned chats</span>
               <i class="fa-solid fa-chevron-down"></i>
@@ -286,7 +335,7 @@
             </ul>
           </div>
 
-          <div class="drawer-chat-section" x-show="chatSearchQuery.length === 0 && hasVisibleAllChats">
+          <div class="drawer-chat-section" x-show="chatsView === 'chats' && chatSearchQuery.length === 0 && hasVisibleAllChats">
             <div class="drawer-chat-section-head">
               <span>All chats</span>
               <i class="fa-solid fa-chevron-down"></i>
@@ -451,7 +500,15 @@
           <div class="drawer-chat-header-right" x-show="sidebarTab === 'chats' && !infoPanelDocked"
                x-transition:enter="tabswap-fade-enter" x-transition:enter-start="tabswap-fade-enter-start" x-transition:enter-end="tabswap-fade-enter-end">
             <div class="drawer-info-trigger" @click.outside="infoPanelOpen = false">
+              <!-- Same control, two presentations: on an automation thread the design
+                   labels it "View Details" instead of showing the bare icon. Both live
+                   inside this trigger so they share the one details popover below and
+                   its click-outside handling. -->
+              <button type="button" class="drawer-viewdetails" x-show="viewingAutomation"
+                      aria-haspopup="true" :aria-expanded="infoPanelOpen ? 'true' : 'false'"
+                      @click="toggleInfoPanel()">View Details</button>
               <button class="drawer-icon-circle" type="button" aria-label="Details" aria-haspopup="true"
+                      x-show="!viewingAutomation"
                       :aria-expanded="infoPanelOpen ? 'true' : 'false'" @click="toggleInfoPanel()">
                 <i class="fa-solid fa-list"></i>
               </button>
@@ -595,8 +652,24 @@
           <div class="drawer-thread" x-ref="thread" x-show="activeChat">
             <template x-for="(msg, idx) in (activeChat ? activeChat.messages : [])" :key="idx">
               <div class="drawer-msg-item">
-                <template x-if="msg.type === 'user' || msg.type === 'ai'">
+                <template x-if="(msg.type === 'user' || msg.type === 'ai') && !msg.replyTo">
                   <div :class="{ 'drawer-msg drawer-msg--user': msg.type === 'user', 'drawer-msg drawer-msg--ai': msg.type === 'ai' }" x-text="msg.text"></div>
+                </template>
+
+                <!-- A message sent from the reply chip keeps the post reference, so the
+                     thread still says which post it was about once the chip is gone. -->
+                <template x-if="msg.type === 'user' && msg.replyTo">
+                  <div class="drawer-msg-replywrap">
+                    <span class="pa-replyref">
+                      <span class="pa-replyref-accent" aria-hidden="true"></span>
+                      <span class="pa-replyref-text">
+                        <span class="pa-replyref-label" x-text="msg.replyTo.label"></span>
+                        <span class="pa-replyref-excerpt" x-text="msg.replyTo.excerpt"></span>
+                      </span>
+                      <img class="pa-replyref-thumb" x-show="msg.replyTo.thumb" :src="msg.replyTo.thumb" alt="">
+                    </span>
+                    <div class="drawer-msg drawer-msg--user" x-text="msg.text"></div>
+                  </div>
                 </template>
 
                 <template x-if="msg.type === 'toolcall'">
@@ -703,6 +776,57 @@
                   </div>
                 </template>
 
+                <!-- Automation approval — closes the "Plan Automation" flow started from
+                     the Suggested tab on the Automations settings page. Present in every
+                     shell that carries the drawer, so an approved plan renders wherever the
+                     thread is opened; styles live in style.css next to .permission-card. -->
+                <template x-if="msg.type === 'automation-approval'">
+                  <div class="automation-card-approval">
+                    <header class="aca-head">
+                      <span class="aca-badge">
+                        <img src="assets/icon-hand-wave.svg" alt="" width="12" height="12">
+                        <span>Approval Needed</span>
+                      </span>
+                      <span class="aca-title" x-text="msg.title"></span>
+                      <span class="aca-when"><span>Now</span><span class="aca-dot"></span></span>
+                    </header>
+
+                    <p class="aca-intro" x-text="msg.intro"></p>
+
+                    <div class="aca-summary">
+                      <div class="aca-field">
+                        <span class="aca-label">Automation Name</span>
+                        <span class="aca-value" x-text="msg.name"></span>
+                      </div>
+                      <div class="aca-field">
+                        <span class="aca-label">Trigger</span>
+                        <span class="aca-value" x-text="msg.trigger"></span>
+                      </div>
+                      <div class="aca-field aca-field--wide">
+                        <span class="aca-label">Instructions</span>
+                        <ul class="aca-instructions">
+                          <template x-for="(line, i) in msg.instructions" :key="i">
+                            <li x-text="line"></li>
+                          </template>
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div class="aca-actions" x-show="msg.state === 'pending'">
+                      <button type="button" class="aca-btn aca-btn--approve"
+                              @click="resolveAutomationApproval(msg, activeChat, 'approved')">Approve</button>
+                      <button type="button" class="aca-btn aca-btn--deny"
+                              @click="resolveAutomationApproval(msg, activeChat, 'denied')">Deny</button>
+                    </div>
+                    <div class="aca-resolved aca-resolved--approved" x-show="msg.state === 'approved'">
+                      <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Automation added</span>
+                    </div>
+                    <div class="aca-resolved aca-resolved--denied" x-show="msg.state === 'denied'">
+                      <i class="fa-solid fa-circle-minus" aria-hidden="true"></i><span>Not added</span>
+                    </div>
+                  </div>
+                </template>
+
                 <!-- Follow-up answers artifact — Q/A pairs left behind once the follow-up composer closes -->
                 <template x-if="msg.type === 'followup-summary'">
                   <div>
@@ -722,6 +846,135 @@
                 </template>
 
                 <!-- Approval-v2 receipt — logged once the composer-takeover send resolves (sent or held) -->
+                <!-- Run divider — marks where one run of an automation ends and the
+                     next begins. A rule either side of a centred pill. -->
+                <!-- ============================================================
+                     Post approval card — Figma "Social Media Approval Card"
+                     (10746:13684). Appears wherever the agent produces a post that
+                     needs a decision: a chat the user drove, or an automation run.
+                     Two designed variants keyed off editMode; the blog form is derived
+                     (see the note in app.js).
+                     ============================================================ -->
+                <template x-if="msg.type === 'post-approval'">
+                  <div class="post-approval" :class="'is-' + msg.state">
+                    <header class="pa-head">
+                      <span class="pa-tag">
+                        <img src="assets/icon-hand-wave.svg" alt="" width="16" height="16">
+                        <span>Approval Needed</span>
+                      </span>
+                      <span class="pa-headline" x-text="msg.headline"></span>
+                      <span class="pa-when">
+                        <span x-text="msg.time"></span>
+                        <span class="pa-dot" x-show="msg.unread"></span>
+                      </span>
+                    </header>
+
+                    <p class="pa-intro" x-text="msg.intro"></p>
+
+                    <!-- The artifact: everything needed to decide, so approving never
+                         requires opening the post elsewhere. -->
+                    <div class="pa-artifact">
+                      <div class="pa-field">
+                        <span class="pa-label" x-text="msg.kind === 'blog' ? 'Publish Date' : 'Publish Date'"></span>
+                        <span class="pa-value" x-text="msg.post.publishDate"></span>
+                      </div>
+
+                      <!-- Per-platform: Meta groups Facebook and Instagram, so this is
+                           four tabs rather than the preview modal's five. -->
+                      <!-- Requires social as well as the edit mode: a blog post has no platforms,
+                           so it must never render a platform strip even if its edit mode says so. -->
+                      <div class="pa-tabs" x-show="msg.kind !== 'blog' && msg.editMode === 'per-platform'" role="tablist">
+                        <template x-for="tab in approvalTabs" :key="tab.key">
+                          <button type="button" class="pa-tab" role="tab"
+                                  :class="{ 'is-active': msg.tab === tab.key }"
+                                  :aria-selected="msg.tab === tab.key" :aria-label="tab.label"
+                                  @click="approvalSelectTab(msg, tab.key)">
+                            <i class="fa-brands" :class="tab.icon" aria-hidden="true"></i>
+                          </button>
+                        </template>
+                        <span class="pa-tabs-fill"></span>
+                      </div>
+
+                      <div class="pa-cols">
+                        <div class="pa-main">
+                          <!-- Social: where it's going. Blog: its title. -->
+                          <div class="pa-field" x-show="msg.kind !== 'blog'">
+                            <span class="pa-label">Publishing To</span>
+                            <template x-for="key in approvalAccounts(msg)" :key="key">
+                              <span class="pa-account">
+                                <i class="fa-brands" :class="accountMeta(key).icon"
+                                   :style="'color:' + accountMeta(key).color"
+                                   :aria-label="accountMeta(key).label"></i>
+                                <span x-text="accountMeta(key).account"></span>
+                              </span>
+                            </template>
+                          </div>
+                          <div class="pa-field" x-show="msg.kind === 'blog'">
+                            <span class="pa-label">Title</span>
+                            <span class="pa-value" x-text="msg.post.title"></span>
+                          </div>
+                        </div>
+
+                        <div class="pa-media-wrap" x-show="approvalMedia(msg).length">
+                          <div class="pa-media">
+                            <img class="pa-media-img" :src="approvalMedia(msg)[msg.mediaIndex]" alt="">
+                            <button type="button" class="pa-media-nav" aria-label="Previous image"
+                                    x-show="approvalMedia(msg).length > 1" @click="approvalStepMedia(msg, -1)">
+                              <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="pa-media-nav" aria-label="Next image"
+                                    x-show="approvalMedia(msg).length > 1" @click="approvalStepMedia(msg, 1)">
+                              <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                            </button>
+                          </div>
+                          <div class="pa-dots" x-show="approvalMedia(msg).length > 1">
+                            <template x-for="(src, i) in approvalMedia(msg)" :key="i">
+                              <button type="button" class="pa-dotbtn" :class="{ 'is-active': i === msg.mediaIndex }"
+                                      :aria-label="'Show image ' + (i + 1)" @click="msg.mediaIndex = i"></button>
+                            </template>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="pa-field">
+                        <span class="pa-label" x-text="msg.kind === 'blog' ? 'Content' : 'Caption'"></span>
+                        <span class="pa-value" x-text="approvalCaption(msg)"></span>
+                      </div>
+                    </div>
+
+                    <div class="pa-bar">
+                      <div class="pa-actions" x-show="msg.state === 'pending'">
+                        <button type="button" class="pa-btn pa-btn--primary"
+                                @click="resolvePostApproval(msg, activeChat, 'approved')">Approve</button>
+                        <button type="button" class="pa-btn pa-btn--outline"
+                                x-text="msg.kind === 'blog' ? 'Edit Blog Directly' : 'Edit in Marketer'"></button>
+                        <button type="button" class="pa-btn"
+                                @click="resolvePostApproval(msg, activeChat, 'denied')">Deny</button>
+                      </div>
+                      <div class="pa-resolved pa-resolved--approved" x-show="msg.state === 'approved'">
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Approved &amp; scheduled</span>
+                      </div>
+                      <div class="pa-resolved pa-resolved--denied" x-show="msg.state === 'denied'">
+                        <i class="fa-solid fa-circle-minus" aria-hidden="true"></i><span>Not published</span>
+                      </div>
+                      <!-- Reply: addresses the composer to this one post. -->
+                      <button type="button" class="pa-reply" x-show="msg.state === 'pending'"
+                              :aria-label="'Reply about ' + msg.headline"
+                              @click="startApprovalReply(msg)">
+                        <i class="fa-solid fa-reply" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                </template>
+
+                <template x-if="msg.type === 'run-divider'">
+                  <div class="drawer-run-divider" role="separator" :aria-label="msg.label">
+                    <span class="drawer-run-rule"></span>
+                    <span class="drawer-run-pill" x-text="msg.label"></span>
+                    <span class="drawer-run-rule"></span>
+                  </div>
+                </template>
+
                 <template x-if="msg.type === 'celebration'">
                   <div class="celebration-banner" :class="{ 'is-held': msg.held }">
                     <div class="celebration-banner-head">
@@ -737,13 +990,33 @@
           </div>
 
           <div class="drawer-composer" x-show="!followup.active && !approvalV2.active" :class="{ 'is-generating': sendState === 'loading' }">
+            <!-- Reply context — present only while replying to an approval card, which
+                 is what makes it read as "this message is about that post" rather than
+                 a permanent composer decoration. Cleared by ×, by sending, or by
+                 resolving the card it points at. -->
+            <div class="pa-replybar" x-show="replyTarget" x-cloak>
+              <span class="pa-replybar-accent" aria-hidden="true"></span>
+              <span class="pa-replybar-text">
+                <span class="pa-replybar-top">
+                  <span class="pa-replybar-label" x-text="replyTarget && replyTarget.label"></span>
+                  <span class="pa-replybar-time" x-text="replyTarget && replyTarget.timestamp"></span>
+                </span>
+                <span class="pa-replybar-excerpt" x-text="replyTarget && replyTarget.excerpt"></span>
+              </span>
+              <img class="pa-replybar-thumb" x-show="replyTarget && replyTarget.thumb"
+                   :src="replyTarget && replyTarget.thumb" alt="">
+              <button type="button" class="pa-replybar-x" aria-label="Stop editing this post"
+                      @click="cancelApprovalReply()">&times;</button>
+            </div>
+
             <div class="drawer-composer-body">
               <div class="drawer-composer-text">
                 <!-- x-effect re-measures whenever the text changes OR the pane becomes
                      visible again, so a prompt dropped in from another agent tab isn't
                      left clipped to a single line. Reading both values is what
                      subscribes the effect to them. -->
-                <textarea class="drawer-composer-textarea" rows="1" placeholder="Ask AI Coordinator anything…"
+                <textarea class="drawer-composer-textarea" rows="1"
+                          :placeholder="replyTarget ? 'Type your reply…' : 'Ask AI Coordinator anything…'"
                           x-ref="composerTextarea"
                           x-model="composerText"
                           x-effect="composerText; activeAgent; sidebarTab; autoGrow($refs.composerTextarea)"
