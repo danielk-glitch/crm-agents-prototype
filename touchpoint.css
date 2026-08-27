@@ -1,12 +1,10 @@
 /* ===========================================================================
-   touchpoint.css — right-edge AI drawer touchpoint (dark/sparkle variant only).
-   Extracted from shared/gabbi-drawer.css. Scoped locally to this prototype
-   (rather than added to shared/) because the drawer itself is being
-   redesigned — this touchpoint is expected to change along with it.
-   Depends on design tokens from shared/crm-shell.css (--ai, --ai-lighter).
-   Deliberately excludes the notification-ping / hand-wave / morph
-   microinteractions — those are tied to job/event wiring that doesn't exist
-   in this scaffold yet.
+   touchpoint.css — four-edge dockable AI drawer touchpoint.
+
+   The drawer itself remains right-anchored. This control can rest on any edge,
+   lift into a compact floating pill while it is being repositioned, and then
+   settle back into edge-aware chrome. app.js owns positional transforms; CSS
+   owns shape, feedback, and the landing-preview treatment.
    =========================================================================== */
 
 .right-edge-touchpoint {
@@ -15,6 +13,16 @@
   right: 0;
   transform: translateY(-50%);
   z-index: 90;
+  box-sizing: border-box;
+  appearance: none;
+  font: inherit;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dock-ease: cubic-bezier(0.18, 0.89, 0.32, 1.08);
+  --tp-safe-top: env(safe-area-inset-top, 0px);
+  --tp-safe-right: env(safe-area-inset-right, 0px);
+  --tp-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tp-safe-left: env(safe-area-inset-left, 0px);
   --re-cove-top: #fff;
   --re-cove-bottom: #fff;
   --re-cove-border: #D8C8FA;
@@ -29,13 +37,31 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  transition: background .18s ease, border-color .22s ease, box-shadow .22s ease;
+  transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease,
+    opacity 140ms ease, filter 140ms ease;
+  transform-origin: center;
+  will-change: transform;
   touch-action: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 .right-edge-touchpoint[hidden] { display: none; }
+.right-edge-touchpoint:focus-visible {
+  outline: 3px solid rgba(117, 50, 250, 0.38);
+  outline-offset: 3px;
+}
+
+/* Once the controller has measured the initial tab it positions every edge in
+   the same transform coordinate system. This keeps live dragging on the
+   compositor and avoids layout writes on each pointermove. */
+.right-edge-touchpoint--positioned {
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: auto;
+}
 
 /* Font Awesome 6 Free doesn't ship the `sparkles` glyph (it's Pro-only), so every
    <i class="fa-solid fa-sparkles"></i> in the markup renders as an empty box. Ported
@@ -53,27 +79,54 @@
   vertical-align: -0.125em;
 }
 
-/* Outward coves — the tab's top & bottom edges flare out to meet the viewport
-   edge, so the tab reads as fused to the screen edge. */
+/* The cove rotates with the dock edge so the touchpoint always reads as fused
+   to the viewport. The dark variant supplies the actual fill/mask below. */
 .right-edge-touchpoint::before {
   content: '';
   position: absolute;
-  right: 0;
-  top: -16px;
-  bottom: -16px;
-  width: 16px;
   pointer-events: none;
   z-index: -1;
-  background:
-    radial-gradient(circle at 0% 0%,   transparent 15px, var(--re-cove-border) 15px, var(--re-cove-border) 16px, var(--re-cove-top) 16px)    right top    / 16px 16px no-repeat,
-    radial-gradient(circle at 0% 100%, transparent 15px, var(--re-cove-border) 15px, var(--re-cove-border) 16px, var(--re-cove-bottom) 16px) right bottom / 16px 16px no-repeat;
+  opacity: 1;
+  transition: opacity 120ms ease;
 }
 
-.right-edge-touchpoint:hover {
-  background: var(--ai-lighter);
-  border-color: var(--ai);
-  box-shadow: 0 0 14px rgba(117, 50, 250, 0.16);
+.right-edge-touchpoint[data-dock-edge="right"],
+.right-edge-touchpoint[data-dock-edge="left"] {
+  flex-direction: column;
+  gap: 16px;
 }
+.right-edge-touchpoint[data-dock-edge="right"] {
+  padding: 28px 8px 28px 12px;
+  border-right: 0;
+  border-radius: 16px 0 0 16px;
+}
+.right-edge-touchpoint[data-dock-edge="left"] {
+  padding: 28px 12px 28px 8px;
+  border-left: 0;
+  border-radius: 0 16px 16px 0;
+}
+.right-edge-touchpoint[data-dock-edge="top"],
+.right-edge-touchpoint[data-dock-edge="bottom"],
+.right-edge-touchpoint[data-dock-edge="floating"] {
+  flex-direction: row;
+  gap: 16px;
+}
+.right-edge-touchpoint[data-dock-edge="top"] {
+  padding: 8px 28px 12px;
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+}
+.right-edge-touchpoint[data-dock-edge="bottom"] {
+  padding: 12px 28px 8px;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+}
+.right-edge-touchpoint[data-dock-edge="floating"] {
+  padding: 10px 28px;
+  border: 1px solid var(--ai);
+  border-radius: 16px;
+}
+
 .re-badge {
   background: var(--ai);
   color: #fff;
@@ -90,7 +143,7 @@
   box-sizing: border-box;
 }
 
-/* ---------- Dark/sparkle right-edge variant ---------- */
+/* ---------- Dark/sparkle variant ---------- */
 .right-edge-touchpoint--dark {
   --re-dark-base: #131313;
   --re-aurora-bg:
@@ -102,16 +155,16 @@
   background-position: 50% 50%;
   border-color: var(--re-dark-base);
   box-shadow: 0 0 14px rgba(0,0,0,0.32);
-  gap: 16px;
-  padding: 28px 8px 28px 12px;
 }
-.right-edge-touchpoint--dark:hover {
-  --re-dark-base: #2a2a2a;
-  background: var(--re-aurora-bg);
-  background-size: 150% 150%;
-  border-color: var(--ai);
-  box-shadow: 0 0 18px rgba(117, 50, 250, 0.32);
-  animation: re-aurora-drift 9s ease-in-out infinite;
+@media (hover: hover) and (pointer: fine) {
+  .right-edge-touchpoint--dark:hover {
+    --re-dark-base: #2a2a2a;
+    background: var(--re-aurora-bg);
+    background-size: 150% 150%;
+    border-color: var(--ai);
+    box-shadow: 0 0 18px rgba(117, 50, 250, 0.32);
+    animation: re-aurora-drift 9s ease-in-out infinite;
+  }
 }
 @keyframes re-aurora-drift {
   0%   { background-position: 30% 55%; }
@@ -127,13 +180,19 @@
   color: #3B1487;
 }
 .right-edge-touchpoint--dark::before {
-  left: 0;
-  right: 0;
-  width: auto;
   background: var(--re-aurora-bg);
   background-size: 150% 150%;
   background-position: 50% 50%;
   background-repeat: no-repeat;
+}
+.right-edge-touchpoint--dark[data-dock-edge="right"]::before,
+.right-edge-touchpoint--dark[data-dock-edge="left"]::before {
+  top: -16px;
+  bottom: -16px;
+  left: 0;
+  right: 0;
+}
+.right-edge-touchpoint--dark[data-dock-edge="right"]::before {
   -webkit-mask:
     radial-gradient(circle at 0% 0%,   transparent 15.5px, #000 16px) right top    / 16px 16px no-repeat,
     radial-gradient(circle at 0% 100%, transparent 15.5px, #000 16px) right bottom / 16px 16px no-repeat;
@@ -141,6 +200,42 @@
     radial-gradient(circle at 0% 0%,   transparent 15.5px, #000 16px) right top    / 16px 16px no-repeat,
     radial-gradient(circle at 0% 100%, transparent 15.5px, #000 16px) right bottom / 16px 16px no-repeat;
 }
+.right-edge-touchpoint--dark[data-dock-edge="left"]::before {
+  -webkit-mask:
+    radial-gradient(circle at 100% 0%,   transparent 15.5px, #000 16px) left top    / 16px 16px no-repeat,
+    radial-gradient(circle at 100% 100%, transparent 15.5px, #000 16px) left bottom / 16px 16px no-repeat;
+          mask:
+    radial-gradient(circle at 100% 0%,   transparent 15.5px, #000 16px) left top    / 16px 16px no-repeat,
+    radial-gradient(circle at 100% 100%, transparent 15.5px, #000 16px) left bottom / 16px 16px no-repeat;
+}
+.right-edge-touchpoint--dark[data-dock-edge="top"]::before,
+.right-edge-touchpoint--dark[data-dock-edge="bottom"]::before {
+  top: 0;
+  bottom: 0;
+  left: -16px;
+  right: -16px;
+}
+.right-edge-touchpoint--dark[data-dock-edge="top"]::before {
+  -webkit-mask:
+    radial-gradient(circle at 0% 100%,   transparent 15.5px, #000 16px) left top  / 16px 16px no-repeat,
+    radial-gradient(circle at 100% 100%, transparent 15.5px, #000 16px) right top / 16px 16px no-repeat;
+          mask:
+    radial-gradient(circle at 0% 100%,   transparent 15.5px, #000 16px) left top  / 16px 16px no-repeat,
+    radial-gradient(circle at 100% 100%, transparent 15.5px, #000 16px) right top / 16px 16px no-repeat;
+}
+.right-edge-touchpoint--dark[data-dock-edge="bottom"]::before {
+  -webkit-mask:
+    radial-gradient(circle at 0% 0%,   transparent 15.5px, #000 16px) left bottom  / 16px 16px no-repeat,
+    radial-gradient(circle at 100% 0%, transparent 15.5px, #000 16px) right bottom / 16px 16px no-repeat;
+          mask:
+    radial-gradient(circle at 0% 0%,   transparent 15.5px, #000 16px) left bottom  / 16px 16px no-repeat,
+    radial-gradient(circle at 100% 0%, transparent 15.5px, #000 16px) right bottom / 16px 16px no-repeat;
+}
+.right-edge-touchpoint--dark[data-dock-edge="floating"]::before,
+.right-edge-touchpoint--flattening::before {
+  opacity: 0;
+}
+
 .re-sparkle {
   position: relative;
   display: inline-flex;
@@ -159,7 +254,7 @@
   left: 4px;
   transition: opacity 200ms var(--ease-in-out), transform 200ms var(--ease-in-out), filter 200ms var(--ease-in-out);
 }
-/* Sparkle <-> up/down-arrow morph — signals drag mode is active. A plain cross-fade
+/* Sparkle <-> four-way-arrow morph — signals drag mode is active. A plain cross-fade
    would read as two unrelated icons swapping, since they don't share geometry — so
    each icon blurs as it fades out and sharpens as it fades in. For one moment
    mid-transition both icons sit softly blurred on top of each other, which tricks
@@ -184,15 +279,10 @@
   transform: scale(1) rotate(0deg);
 }
 
-/* ---------- Touchpoint flatten (dark chrome only) ----------
-   openDrawer() in app.js pins this element's on-screen rect as literal inline
-   top/width/height (replacing the top:50%/translateY(-50%) centering above,
-   which can't be transitioned smoothly), then flips to width:0/height:(the
-   drawer panel's fixed height)/top:0 on the next frame. The panel itself never
-   scales — it just slides via its own transform — so this is a real box-model
-   resize, not a transform scale, keeping the border/radius crisp as the tab
-   thins into a vanishing line at the fixed right edge instead of distorting
-   into an ellipse. */
+/* ---------- Drawer handoff ----------
+   A right-docked dark touchpoint keeps the existing edge-merge animation.
+   Touchpoints on the other three edges dissolve locally while the drawer still
+   enters from the right, so the interaction never implies a movable drawer. */
 .right-edge-touchpoint--flattening {
   z-index: 101; /* briefly paint above the incoming .drawer-panel (z-index: 100)
                     so the flatten reads as merging into its edge instead of
@@ -209,23 +299,76 @@
   transition: opacity 100ms ease;
   opacity: 0;
 }
+.right-edge-touchpoint--opening-away {
+  opacity: 0;
+  filter: blur(2px);
+  pointer-events: none;
+}
+.right-edge-touchpoint--opening-away .re-badge-slot,
+.right-edge-touchpoint--opening-away .re-sparkle {
+  transform: scale(0.96);
+  transition: transform 140ms var(--ease-out);
+}
 
-/* ---------- Hold-to-reposition (press ~1s, then drag vertically along the viewport) ----------
-   Driven from app.js. transform is owned entirely by JS for the whole gesture (it pins
-   translateY(-50%) into a literal top/transform:scale(1) the moment a hold is confirmed,
-   the same conversion trick openDrawer's flatten already uses), so these classes only
-   carry transition timing plus the non-transform cues — never a transform value of
-   their own, which would fight the live scale JS is setting. */
+/* ---------- Docking gesture states ---------- */
 .right-edge-touchpoint--holding {
-  transition: transform 320ms linear, box-shadow 320ms linear;
-  box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.22), 0 0 16px rgba(117, 50, 250, 0.28);
+  box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.2), 0 0 18px rgba(117, 50, 250, 0.3);
 }
 .right-edge-touchpoint--dragging {
-  transition: transform 140ms var(--ease-out), box-shadow 160ms ease;
+  transition: background 180ms ease, border-color 180ms ease, box-shadow 160ms ease;
   cursor: grabbing;
-  box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.3), 0 10px 28px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.28), 0 12px 32px rgba(0, 0, 0, 0.34);
   z-index: 95;
 }
 .right-edge-touchpoint--settling {
-  transition: top 320ms var(--easing), transform 200ms var(--ease-out);
+  transition: transform 420ms var(--dock-ease), background 180ms ease,
+    border-color 180ms ease, box-shadow 220ms ease;
+  z-index: 95;
+}
+
+/* ---------- Nearest-edge landing preview ---------- */
+.touchpoint-dock-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 84px;
+  height: 5px;
+  z-index: 89;
+  pointer-events: none;
+  opacity: 0;
+  filter: blur(1px);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5F24D6, #B790FF);
+  box-shadow: 0 0 0 1px rgba(117, 50, 250, 0.18), 0 0 16px rgba(117, 50, 250, 0.42);
+  transition: opacity 120ms ease, filter 120ms ease;
+  will-change: transform;
+}
+.touchpoint-dock-preview[data-edge="left"],
+.touchpoint-dock-preview[data-edge="right"] {
+  background: linear-gradient(180deg, #5F24D6, #B790FF);
+}
+.touchpoint-dock-preview.is-visible {
+  opacity: 1;
+  filter: blur(0);
+}
+
+.touchpoint-dock-status {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .right-edge-touchpoint,
+  .right-edge-touchpoint--settling,
+  .re-sparkle svg,
+  .touchpoint-dock-preview {
+    transition-duration: 1ms !important;
+  }
 }

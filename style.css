@@ -107,7 +107,9 @@ html, body { overflow-x: hidden; }
   width: 6px;
   height: 100%;
   cursor: ew-resize;
-  z-index: 5;
+  /* Above .whatsnew-overlay's z-index so the drawer stays resizable even while
+     that modal (or any other future full-drawer overlay) is open. */
+  z-index: 60;
   touch-action: none;
 }
 .drawer-resize-handle::before {
@@ -4371,4 +4373,125 @@ html, body { overflow-x: hidden; }
   .drawer-run-thread-status { display: none; }
   .drawer-run-thread-messages { padding: 18px; }
   .drawer-run-thread-composer { padding: 12px; }
+}
+
+/* ---------- "What's New with Gabbi" modal ----------
+   Opened from the drawer header's Help button (Figma node 10781:53623). Absolutely
+   positioned inside .drawer-panel — not the viewport — so the blurred backdrop only
+   ever covers the drawer itself, per the design. */
+.whatsnew-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.whatsnew-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: min(650px, 100%);
+  max-height: min(800px, 100%);
+  background: var(--primary);
+  border-radius: 8px;
+  padding: 32px;
+  box-shadow: 0 20px 48px rgba(0,0,0,0.18);
+  overflow: hidden;
+}
+.whatsnew-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.whatsnew-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 32px;
+  color: var(--text-dark);
+}
+.whatsnew-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow-y: auto;
+}
+.whatsnew-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.whatsnew-entry-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.whatsnew-date {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-light);
+}
+.whatsnew-entry-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--text-dark);
+}
+.whatsnew-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.whatsnew-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 4px 8px;
+  border-radius: 1000px;
+  background: var(--stroke);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+}
+.whatsnew-body {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+}
+.whatsnew-body p { margin: 0 0 12px; }
+.whatsnew-body p:last-child { margin-bottom: 0; }
+.whatsnew-body .whatsnew-subhead { font-weight: 700; color: var(--text-dark); }
+.whatsnew-body ul { margin: 0 0 12px; padding-left: 20px; }
+.whatsnew-body ul:last-child { margin-bottom: 0; }
+.whatsnew-body li { margin-bottom: 4px; }
+.whatsnew-body li:last-child { margin-bottom: 0; }
+.whatsnew-divider {
+  flex-shrink: 0;
+  height: 1px;
+  background: var(--stroke);
+}
+
+.whatsnew-overlay-enter { transition: opacity 200ms var(--ease-out); }
+.whatsnew-overlay-enter-start { opacity: 0; }
+.whatsnew-overlay-enter-end { opacity: 1; }
+.whatsnew-overlay-leave { transition: opacity 160ms ease; }
+.whatsnew-overlay-leave-start { opacity: 1; }
+.whatsnew-overlay-leave-end { opacity: 0; }
+.whatsnew-modal-enter { transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out); }
+.whatsnew-modal-enter-start { opacity: 0; transform: scale(0.96) translateY(8px); }
+.whatsnew-modal-enter-end { opacity: 1; transform: scale(1) translateY(0); }
+.whatsnew-modal-leave { transition: opacity 160ms ease, transform 160ms ease; }
+.whatsnew-modal-leave-start { opacity: 1; transform: scale(1) translateY(0); }
+.whatsnew-modal-leave-end { opacity: 0; transform: scale(0.97) translateY(4px); }
+@media (prefers-reduced-motion: reduce) {
+  .whatsnew-overlay-enter, .whatsnew-overlay-leave, .whatsnew-modal-enter, .whatsnew-modal-leave { transition-duration: 1ms; }
 }

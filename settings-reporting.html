@@ -224,7 +224,7 @@
   <!-- ============== AI drawer touchpoint (dark/sparkle variant) ============== -->
   <button class="right-edge-touchpoint right-edge-touchpoint--dark" type="button"
           aria-label="Open AI activity (29 unread)" x-ref="touchpoint"
-          @click="openDrawer($event)" x-show="!drawerOpen || touchpointFlattening">
+          @click="openDrawer($event)" x-show="!drawerOpen || touchpointFlattening || touchpointHiding">
     <span class="re-badge-slot">
       <span class="re-badge"><span class="badge-counter"><span>29</span></span></span>
     </span>

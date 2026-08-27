@@ -106,6 +106,139 @@ const TOOL_DEMO_FINAL_SUMMARY = 'Used 4 tools, used MailChimp + Brivity CRM';
 const TOOL_DEMO_DENIED_SUMMARY = 'Stopped — permission denied';
 const TOOL_DEMO_FINAL_TEXT = "Done! I've drafted and queued the campaign. First send goes out tomorrow at 9:00 am — want to review the touch points?";
 
+/* ---------- AI-driven automation creation (settings-automations.html's "Add
+   automation with AI" hands off here via ?startAutomation=1) — a scripted
+   interview: one shared "what" question branches into a distinct question set
+   per automation shape, so the transcript itself demonstrates why a recurring
+   brief needs different follow-ups than an event trigger or a one-time task. */
+const AUTOMATION_SETUP_KICKOFF_MESSAGE = "Let's set up a scheduled task together. First, explain how scheduled tasks work in Gabbi. Then interview me to figure out what I need scheduled and when it should run.";
+
+const AUTOMATION_SETUP_EXPLAINER_MESSAGES = [
+  "Scheduled tasks let me work in the background without you having to kick things off yourself. There are three shapes they can take: a recurring routine that runs on a schedule (like every weekday morning), an automation that reacts the moment something happens (like a new lead coming in), or a one-time task that fires once at a specific date and time.",
+  "Every run shows up here as its own entry in this thread, so you can always see what happened and why — nothing gets sent or changed without a chance to review it, unless you tell me otherwise.",
+  "Let's set yours up. I'll ask a few quick questions, and depending on what you need, I'll tailor the rest to fit.",
+];
+
+const AUTOMATION_SETUP_WHAT_STEP = {
+  id: 'what',
+  text: 'What should this automation do?',
+  options: [
+    { text: 'Send me a recurring brief or report', branch: 'recurring', recommended: true },
+    { text: 'React when something happens, like a new lead coming in', branch: 'event' },
+    { text: 'Run once, at a specific time', branch: 'onetime' },
+  ],
+};
+
+const AUTOMATION_SETUP_BRANCH_STEPS = {
+  recurring: [
+    {
+      id: 'recurring-when',
+      text: 'How often should it run?',
+      options: [
+        { text: 'Every weekday morning', recommended: true },
+        { text: 'Once a week' },
+        { text: 'Every day' },
+      ],
+    },
+    {
+      id: 'recurring-good',
+      text: 'What should a good run look like?',
+      options: [
+        { text: 'A short prioritized brief — nothing sent automatically', recommended: true },
+        { text: 'Draft replies ready for my review' },
+        { text: 'Just a summary, no drafts needed' },
+      ],
+    },
+    {
+      id: 'recurring-weekends',
+      text: 'Should it skip weekends and holidays?',
+      options: [
+        { text: 'Yes, weekdays only', recommended: true },
+        { text: 'No, run every day' },
+      ],
+    },
+    {
+      id: 'recurring-drafts',
+      text: 'Should I just report back, or prepare next steps too?',
+      options: [
+        { text: "Just the brief — I'll decide next steps" },
+        { text: 'Prepare draft next steps for my review', recommended: true },
+      ],
+    },
+  ],
+  event: [
+    {
+      id: 'event-when',
+      text: 'What should trigger it?',
+      options: [
+        { text: 'A new lead enters the system', recommended: true },
+        { text: 'A listing status changes' },
+        { text: 'A price changes on a saved listing' },
+      ],
+    },
+    {
+      id: 'event-good',
+      text: 'What should happen when it fires?',
+      options: [
+        { text: 'Alert me and prepare next steps for review', recommended: true },
+        { text: 'Notify the right teammate automatically' },
+        { text: 'Just log it — no action needed yet' },
+      ],
+    },
+    {
+      id: 'event-burst',
+      text: 'If it fires more than once in a short window, what should happen?',
+      options: [
+        { text: 'Handle each one separately', recommended: true },
+        { text: 'Batch them into a single alert' },
+      ],
+    },
+    {
+      id: 'event-notify',
+      text: 'Who should be notified when it fires?',
+      options: [
+        { text: 'Just me', recommended: true },
+        { text: 'Me and the right teammate' },
+      ],
+    },
+  ],
+  onetime: [
+    {
+      id: 'onetime-when',
+      text: 'When should it run?',
+      options: [
+        { text: 'Later today' },
+        { text: 'Tomorrow morning', recommended: true },
+        { text: 'On a specific date' },
+      ],
+    },
+    {
+      id: 'onetime-good',
+      text: 'What should success look like?',
+      options: [
+        { text: 'It goes out and I get confirmation', recommended: true },
+        { text: 'Draft it for my review before sending' },
+      ],
+    },
+    {
+      id: 'onetime-reminder',
+      text: 'Want a reminder afterward to check the outcome?',
+      options: [
+        { text: 'Yes, remind me a day later', recommended: true },
+        { text: 'No reminder needed' },
+      ],
+    },
+    {
+      id: 'onetime-fallback',
+      text: "If something's missing when it's time to run, what should happen?",
+      options: [
+        { text: 'Skip it and let me know', recommended: true },
+        { text: 'Run anyway with your best guess' },
+      ],
+    },
+  ],
+};
+
 function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -113,9 +246,27 @@ function delay(ms) {
 /* Alpine root component for this prototype. Grows as more state gets added. */
 function app() {
   return {
+    // Alpine calls init() automatically once this component's data is ready.
+    // settings-automations.html's "Add automation with AI" hands off to this
+    // page (which has the real v2/v3-aware drawer) via ?startAutomation=1
+    // rather than trying to open the interview inside its own stale embedded
+    // drawer copy — see startAutomationCreation().
+    init() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('startAutomation') === '1') {
+        params.delete('startAutomation');
+        const qs = params.toString();
+        window.history.replaceState({}, '', window.location.pathname + (qs ? `?${qs}` : ''));
+        this.drawerOpen = true;
+        this.$nextTick(() => this.startAutomationCreation());
+      }
+    },
     drawerOpen: false,
+    whatsNewOpen: false, // "What's New with Gabbi" modal, opened from the drawer header's Help button
     touchpointFlattening: false, // true only mid-flatten, so the touchpoint stays visible/animating past drawerOpen flipping true
+    touchpointHiding: false, // keeps a non-right-docked touchpoint mounted for its short local fade while the right drawer enters
     _touchpointRestBox: null, // pre-flatten box, captured in openDrawer, so closeDrawer can retarget back to it if interrupted mid-flatten
+    _touchpointHideTimer: null,
     sidebarTab: 'chats', // 'jobs' | 'chats'
     chatView: 'all', // 'all' | 'automations' — focused collection inside the Chats tab
     _chatBeforeAutomations: null,
@@ -194,8 +345,8 @@ function app() {
     // by an AI-authored message that opens a stacked child thread. V3 keeps
     // that model but adapts the child thread like Slack: a third column when
     // the drawer is wide, or a parent-chat takeover when it is narrow.
-    automationTreatment: 'v1', // 'v1' | 'v2' | 'v3'
-    automationSidebarDisplay: 'card', // 'card' | 'accordion'
+    automationTreatment: 'v3', // 'v1' | 'v2' | 'v3'
+    automationSidebarDisplay: 'accordion', // 'card' | 'accordion'
     automationAccordionOpen: true,
     activeRunId: null,
     runThreadOpen: false,
@@ -233,6 +384,183 @@ function app() {
       if (this.automationTreatment === 'v3') return this.$refs.runThreadBack;
       return this.$refs.runThreadCloseNarrow;
     },
+    // AI-driven automation creation — scripted interview launched from
+    // settings-automations.html's "Add automation with AI" (see init() below)
+    // or startAutomationCreation() directly. `thinking` gates the takeover
+    // composer between scripted beats so the user can't answer a question
+    // that hasn't been "asked" (posted to the thread) yet.
+    automationSetup: {
+      active: false,
+      chatId: null,
+      branch: null, // null while on the shared "what" question; set once answered
+      branchStepIndex: 0,
+      selectedIdx: null,
+      writeInText: '',
+      thinking: false,
+      answers: {},
+    },
+    get automationSetupStep() {
+      if (!this.automationSetup.active) return null;
+      if (!this.automationSetup.branch) return AUTOMATION_SETUP_WHAT_STEP;
+      const steps = AUTOMATION_SETUP_BRANCH_STEPS[this.automationSetup.branch];
+      return (steps && steps[this.automationSetup.branchStepIndex]) || null;
+    },
+    get automationSetupHasAnswer() {
+      return this.automationSetup.selectedIdx !== null || this.automationSetup.writeInText.trim().length > 0;
+    },
+    automationSetupSelectPill(idx) {
+      this.automationSetup.selectedIdx = idx;
+      this.automationSetup.writeInText = '';
+    },
+    automationSetupWriteInChanged() {
+      if (this.automationSetup.writeInText.trim()) this.automationSetup.selectedIdx = null;
+    },
+    // Pushes into chat.messages and invalidates the memoized timeline so the
+    // next automationTimeline(chat) read rebuilds from the fresh array —
+    // mirrors the source-of-truth used throughout the interview, before
+    // chat.trigger exists to route rendering through routineMessages instead.
+    automationSetupPushMessage(chat, message) {
+      chat.messages.push(message);
+      chat.timeline = null;
+      this.automationTimeline(chat);
+      this.$nextTick(() => this.scrollAutomationTimelineToBottom());
+    },
+    automationDetectBranch(text) {
+      const lower = text.toLowerCase();
+      if (/\b(when|trigger|triggered|event|happens|enters|comes in|shows up|changes|goes active|as soon as)\b/.test(lower)) return 'event';
+      if (/\b(once|one time|one-time|single|specific date|just this|only once)\b/.test(lower)) return 'onetime';
+      return 'recurring';
+    },
+    automationTitleFromText(text) {
+      const trimmed = (text || '').trim();
+      if (!trimmed) return 'New automation';
+      return trimmed.length > 40 ? trimmed.slice(0, 40).trim() + '…' : trimmed;
+    },
+    async startAutomationCreation() {
+      if (this.automationSetup.active) return;
+      const n = this.automationIds.filter(id => id.startsWith('automation-created-')).length + 1;
+      const id = `automation-created-${n}`;
+      this.chats[id] = {
+        name: 'New automation',
+        role: 'coordinator',
+        actions: [],
+        automation: true,
+        messages: [],
+      };
+      this.automations[id] = { title: 'New automation', schedule: 'Setting up…', group: 'active', state: 'active' };
+      this.automationIds.unshift(id);
+
+      this.automationSetup = {
+        active: true, chatId: id, branch: null, branchStepIndex: 0,
+        selectedIdx: null, writeInText: '', thinking: true, answers: {},
+      };
+      this.closeRunThread(true, false);
+      this._chatBeforeAutomations = null;
+      this.chatView = 'automations';
+      this.sidebarTab = 'chats';
+      this.selectedChatId = id;
+
+      const chat = this.chats[id];
+      this.automationSetupPushMessage(chat, { type: 'user', text: AUTOMATION_SETUP_KICKOFF_MESSAGE });
+
+      await delay(600);
+      for (const text of AUTOMATION_SETUP_EXPLAINER_MESSAGES) {
+        this.automationSetupPushMessage(chat, { type: 'ai', text });
+        await delay(650);
+      }
+      this.automationSetupPushMessage(chat, { type: 'ai', text: AUTOMATION_SETUP_WHAT_STEP.text });
+      this.automationSetup.thinking = false;
+    },
+    automationSetupSubmit() {
+      if (!this.automationSetupHasAnswer || this.automationSetup.thinking) return;
+      const chat = this.chats[this.automationSetup.chatId];
+      const step = this.automationSetupStep;
+      if (!chat || !step) return;
+
+      const optionIdx = this.automationSetup.selectedIdx;
+      const option = optionIdx !== null ? step.options[optionIdx] : null;
+      const answerText = option ? option.text : this.automationSetup.writeInText.trim();
+      this.automationSetup.answers[step.id] = answerText;
+
+      this.automationSetupPushMessage(chat, { type: 'user', text: answerText });
+      this.automationSetup.selectedIdx = null;
+      this.automationSetup.writeInText = '';
+      this.automationSetup.thinking = true;
+
+      this.automationSetupAdvance(chat, step, option);
+    },
+    async automationSetupAdvance(chat, step, option) {
+      await delay(600);
+
+      if (step.id === 'what') {
+        const branch = option ? option.branch : this.automationDetectBranch(this.automationSetup.answers.what);
+        this.automationSetup.branch = branch;
+        this.automationSetup.branchStepIndex = 0;
+        const intro = {
+          recurring: "Got it — a recurring routine it is.",
+          event: "Got it — this will react the moment something happens.",
+          onetime: "Got it — a one-time task.",
+        }[branch];
+        this.automationSetupPushMessage(chat, { type: 'ai', text: intro });
+        await delay(450);
+        const nextStep = AUTOMATION_SETUP_BRANCH_STEPS[branch][0];
+        this.automationSetupPushMessage(chat, { type: 'ai', text: nextStep.text });
+        this.automationSetup.thinking = false;
+        return;
+      }
+
+      const steps = AUTOMATION_SETUP_BRANCH_STEPS[this.automationSetup.branch];
+      const nextIndex = this.automationSetup.branchStepIndex + 1;
+      if (nextIndex < steps.length) {
+        this.automationSetup.branchStepIndex = nextIndex;
+        this.automationSetupPushMessage(chat, { type: 'ai', text: steps[nextIndex].text });
+        this.automationSetup.thinking = false;
+        return;
+      }
+
+      this.finalizeAutomationCreation(chat);
+    },
+    finalizeAutomationCreation(chat) {
+      const id = this.automationSetup.chatId;
+      const branch = this.automationSetup.branch;
+      const answers = this.automationSetup.answers;
+      const whatTitle = this.automationTitleFromText(answers.what);
+
+      const config = {
+        recurring: { prefix: 'Recurring', when: answers['recurring-when'] },
+        event: { prefix: 'Event', when: answers['event-when'] },
+        onetime: { prefix: 'One time', when: answers['onetime-when'] },
+      }[branch];
+
+      // Push the closing event while chat.trigger is still unset, so it lands
+      // in chat.messages via automationUsesRunThreads' false branch like every
+      // other message in this interview — then set trigger and (for recurring)
+      // mirror the finished transcript into routineMessages in one shot, to
+      // avoid caching a timeline built mid-transition between the two sources.
+      this.automationSetupPushMessage(chat, {
+        type: 'automation-event', tone: 'success', label: 'Automation created', meta: config.when,
+      });
+
+      chat.trigger = `${config.prefix} · ${config.when}`;
+      chat.name = whatTitle;
+      this.automations[id].title = whatTitle;
+      this.automations[id].schedule = config.when;
+      this.automations[id].state = 'active';
+
+      chat.routineMessages = chat.messages.slice();
+      if (branch === 'recurring') {
+        chat.runs = [];
+        chat.setupMessageCount = chat.routineMessages.length;
+      }
+
+      chat.timeline = null;
+      this.automationSetup.active = false;
+      this.automationSetup.thinking = false;
+      this.$nextTick(() => {
+        this.automationTimeline(this.activeChat);
+        this.scrollAutomationTimelineToBottom();
+      });
+    },
     automationUsesRunThreads(chat) {
       return Boolean(chat && typeof chat.trigger === 'string' && chat.trigger.startsWith('Recurring'));
     },
@@ -250,8 +578,9 @@ function app() {
       }
 
       const routine = Array.isArray(chat.routineMessages) ? chat.routineMessages : [];
-      const setup = routine.slice(0, 2);
-      const updates = routine.slice(2);
+      const setupCount = chat.setupMessageCount ?? 2;
+      const setup = routine.slice(0, setupCount);
+      const updates = routine.slice(setupCount);
       const runs = Array.isArray(chat.runs)
         ? [...chat.runs].reverse().map(run => ({ type: 'run', run }))
         : [];
@@ -394,35 +723,58 @@ function app() {
       this.sendRunThreadMessage();
     },
 
-    // Opens the drawer. The touchpoint rests at translateX(0) (flush, right:0)
-    // and the panel at rest sits at translateX(100%) — which, since that
-    // percentage is of the panel's OWN width, puts the panel's leading (left)
-    // edge exactly at that same flush point. So driving the touchpoint from
-    // translateX(0) to translateX(-panelWidth) with the identical duration/
-    // easing as the panel's own transform keeps the touchpoint's trailing
-    // edge glued to the panel's advancing edge for the whole animation, not
-    // just the endpoints — both start from a true rendered state, so there's
-    // no jump, and no arbitrary nudge/delay tuning needed. (Earlier passes
-    // tried a fixed-magnitude nudge run concurrently, then a fully sequential
-    // handoff, then a tuned partial-overlap delay — all worked around a
-    // mismatch that turns out not to exist once the distance is the panel's
-    // real width instead of a guessed value.)
+    // The touchpoint can dock on every viewport edge, but the drawer deliberately
+    // remains right-anchored. A right-docked dark touchpoint retains the existing
+    // edge-merge animation; the other three positions dissolve locally while the
+    // panel enters from the right, avoiding any implication that the drawer moved.
     openDrawer(event) {
       const touchpoint = event.currentTarget;
       const panel = this.$refs.drawerPanel;
-      if (this.chromeStyle !== 'alt' || this.prefersReducedMotion || !touchpoint || !panel) {
+      if (!touchpoint || !panel) {
         this.drawerOpen = true;
         return;
       }
 
-      // Pin the touchpoint's current on-screen position as literal inline
-      // top/width/height (replacing its top:50%/translateY(-50%) centering,
-      // which can't be transitioned smoothly), so the next frame can flip to
-      // the flattened target and transition from a real, painted start state.
+      window.drawerTouchpointDock?.cancelActiveGesture();
+      clearTimeout(this._touchpointHideTimer);
+      this._touchpointHideTimer = null;
+      touchpoint.classList.remove('right-edge-touchpoint--opening-away');
+
+      const dockEdge = touchpoint.dataset.dockEdge || 'right';
+      if (dockEdge !== 'right') {
+        if (this.prefersReducedMotion) {
+          this.drawerOpen = true;
+          return;
+        }
+
+        this.touchpointHiding = true;
+        this.drawerOpen = true;
+        requestAnimationFrame(() => {
+          if (this.drawerOpen && this.touchpointHiding) {
+            touchpoint.classList.add('right-edge-touchpoint--opening-away');
+          }
+        });
+        this._touchpointHideTimer = setTimeout(() => {
+          touchpoint.classList.remove('right-edge-touchpoint--opening-away');
+          this.touchpointHiding = false;
+          this._touchpointHideTimer = null;
+        }, 180);
+        return;
+      }
+
+      if (this.chromeStyle !== 'alt' || this.prefersReducedMotion) {
+        this.drawerOpen = true;
+        return;
+      }
+
+      // Pin the transform-positioned touchpoint as a literal box. With its left
+      // edge fixed, shrinking width and translating by (startWidth-panelWidth)
+      // keeps its trailing edge locked to the drawer's advancing left edge.
       const start = touchpoint.getBoundingClientRect();
       const panelWidth = panel.offsetWidth;
       const startStyle = getComputedStyle(touchpoint);
       this._touchpointRestBox = {
+        left: start.left,
         top: start.top,
         height: start.height,
         width: start.width,
@@ -432,7 +784,10 @@ function app() {
         borderLeftWidth: startStyle.borderLeftWidth,
       };
       touchpoint.style.transition = 'none';
+      touchpoint.style.left = `${start.left}px`;
       touchpoint.style.top = `${start.top}px`;
+      touchpoint.style.right = 'auto';
+      touchpoint.style.bottom = 'auto';
       touchpoint.style.height = `${start.height}px`;
       touchpoint.style.width = `${start.width}px`;
       touchpoint.style.transform = 'none';
@@ -462,7 +817,7 @@ function app() {
           touchpoint.style.paddingLeft = '0';
           touchpoint.style.paddingRight = '0';
           touchpoint.style.borderLeftWidth = '0';
-          touchpoint.style.transform = `translateX(-${panelWidth}px)`;
+          touchpoint.style.transform = `translate3d(${start.width - panelWidth}px, 0, 0)`;
 
           // Same frame the touchpoint's real target values commit, so both
           // transitions start together and stay in lockstep the whole way.
@@ -475,7 +830,10 @@ function app() {
         touchpoint.removeEventListener('transitionend', cleanup);
         touchpoint.classList.remove('right-edge-touchpoint--flattening');
         touchpoint.style.transition = '';
+        touchpoint.style.left = '';
         touchpoint.style.top = '';
+        touchpoint.style.right = '';
+        touchpoint.style.bottom = '';
         touchpoint.style.height = '';
         touchpoint.style.width = '';
         touchpoint.style.transform = '';
@@ -484,6 +842,7 @@ function app() {
         touchpoint.style.paddingRight = '';
         touchpoint.style.borderLeftWidth = '';
         this.touchpointFlattening = false;
+        window.drawerTouchpointDock?.restore();
       };
       touchpoint.addEventListener('transitionend', cleanup);
     },
@@ -503,12 +862,23 @@ function app() {
     closeDrawer() {
       this.closeRunThread(true, false);
       const touchpoint = this.$refs.touchpoint;
+      const shouldAnimateReturn = this.drawerOpen || this.touchpointHiding;
+      clearTimeout(this._touchpointHideTimer);
+      this._touchpointHideTimer = null;
+      this.touchpointHiding = false;
+      touchpoint?.classList.remove('right-edge-touchpoint--opening-away');
+
       if (!this.touchpointFlattening || !touchpoint || !this._touchpointRestBox) {
         this.drawerOpen = false;
+        this.$nextTick(() => {
+          window.drawerTouchpointDock?.restore();
+          if (shouldAnimateReturn) window.drawerTouchpointDock?.animateReturn();
+        });
         return;
       }
 
       const rest = this._touchpointRestBox;
+      touchpoint.style.left = `${rest.left}px`;
       touchpoint.style.top = `${rest.top}px`;
       touchpoint.style.height = `${rest.height}px`;
       touchpoint.style.width = `${rest.width}px`;
@@ -854,7 +1224,17 @@ function app() {
       'automation-weekly-pipeline',
       'automation-new-listing',
       'automation-price-drop',
+      'automation-open-house-followup',
+      'automation-lead-reengagement',
+      'automation-review-request',
+      'automation-birthday-checkin',
+      'automation-listing-expiring',
+      'automation-referral-thankyou',
+      'automation-market-report',
       'automation-anniversary',
+      'automation-open-house-invite',
+      'automation-holiday-card',
+      'automation-listing-video',
     ],
     automations: {
       'automation-daily-leads': {
@@ -881,9 +1261,69 @@ function app() {
         group: 'active',
         state: 'error',
       },
+      'automation-open-house-followup': {
+        title: 'Open house follow-up',
+        schedule: 'Saturdays · 6:00 PM',
+        group: 'active',
+        state: 'unread',
+      },
+      'automation-lead-reengagement': {
+        title: 'Cold lead re-engagement',
+        schedule: 'Every other Wed · 10:00 AM',
+        group: 'active',
+        state: 'active',
+      },
+      'automation-review-request': {
+        title: 'Post-closing review request',
+        schedule: 'When a deal closes',
+        group: 'active',
+        state: 'active',
+      },
+      'automation-birthday-checkin': {
+        title: 'Client birthday check-in',
+        schedule: 'Daily · 8:00 AM',
+        group: 'active',
+        state: 'unread',
+      },
+      'automation-listing-expiring': {
+        title: 'Expiring listing alert',
+        schedule: 'When a listing nears expiration',
+        group: 'active',
+        state: 'error',
+      },
+      'automation-referral-thankyou': {
+        title: 'Referral thank-you note',
+        schedule: 'When a referral is tagged',
+        group: 'active',
+        state: 'active',
+      },
+      'automation-market-report': {
+        title: 'Monthly market report',
+        schedule: '1st of month · 7:00 AM',
+        group: 'active',
+        state: 'active',
+      },
       'automation-anniversary': {
         title: 'Home anniversary check-in',
         schedule: 'Aug 4, 2026 · one time',
+        group: 'completed',
+        state: 'complete',
+      },
+      'automation-open-house-invite': {
+        title: 'Open house invite blast',
+        schedule: 'Jul 28, 2026 · one time',
+        group: 'completed',
+        state: 'complete',
+      },
+      'automation-holiday-card': {
+        title: 'Holiday card campaign',
+        schedule: 'Dec 15, 2025 · one time',
+        group: 'completed',
+        state: 'complete',
+      },
+      'automation-listing-video': {
+        title: 'New listing video promo',
+        schedule: 'Jul 20, 2026 · one time',
         group: 'completed',
         state: 'complete',
       },
@@ -1245,6 +1685,244 @@ function app() {
           { type: 'ai', text: 'Understood. I drafted the email version for all eight buyers and left it ready for review.' },
         ],
       },
+      'automation-open-house-followup': {
+        name: 'Open house follow-up',
+        role: 'isa',
+        actions: ['texted', 'emailed'],
+        automation: true,
+        trigger: 'Recurring · Saturdays at 6:00 PM',
+        routineMessages: [
+          { type: 'user', text: 'Every Saturday evening, follow up with everyone who signed in at an open house that day. Text first, and email anyone without a phone number.' },
+          { type: 'ai', text: 'Scheduled. Every Saturday at 6:00 PM I will pull that day’s open house sign-ins and send a personalized follow-up.' },
+        ],
+        runs: [
+          {
+            id: 'open-house-aug-1',
+            label: 'Saturday, Aug 1 · 6:00 PM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: '11 sign-ins followed up at 42 Ocean Dr',
+            detail: '9 texted, 2 emailed',
+            duration: '16 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'All 11 sign-ins from today’s open house at 42 Ocean Dr have been followed up with — 9 by text and 2 by email where no phone number was on file.' },
+              { type: 'toolcall', label: 'Sent personalized follow-ups to 11 sign-ins' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'Every Saturday evening, follow up with everyone who signed in at an open house that day. Text first, and email anyone without a phone number.' },
+          { type: 'ai', text: 'Scheduled. Every Saturday at 6:00 PM I will pull that day’s open house sign-ins and send a personalized follow-up.' },
+          { type: 'run-divider', label: 'Completed · Aug 1, 6:00 PM', latest: true },
+          { type: 'ai', text: 'All 11 sign-ins from today’s open house at 42 Ocean Dr have been followed up with — 9 by text and 2 by email where no phone number was on file.' },
+          { type: 'toolcall', label: 'Sent personalized follow-ups to 11 sign-ins' },
+        ],
+      },
+      'automation-lead-reengagement': {
+        name: 'Cold lead re-engagement',
+        role: 'isa',
+        actions: ['emailed'],
+        automation: true,
+        trigger: 'Recurring · Every other Wednesday at 10:00 AM',
+        routineMessages: [
+          { type: 'user', text: 'Every other Wednesday, reach back out to leads who have gone quiet for 90 days or more with a light check-in.' },
+          { type: 'ai', text: 'Scheduled. Every other Wednesday at 10:00 AM I will find leads quiet for 90+ days and send a low-pressure check-in.' },
+        ],
+        runs: [
+          {
+            id: 'reengagement-jul-30',
+            label: 'Wednesday, Jul 30 · 10:00 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: '14 quiet leads re-engaged',
+            detail: '2 replied within the hour',
+            duration: '21 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'Found 14 leads quiet for 90 days or more and sent each a short, low-pressure check-in referencing what they last looked at.' },
+              { type: 'automation-event', tone: 'success', label: '14 check-ins sent', meta: '2 replies already · both re-engaged' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'Every other Wednesday, reach back out to leads who have gone quiet for 90 days or more with a light check-in.' },
+          { type: 'ai', text: 'Scheduled. Every other Wednesday at 10:00 AM I will find leads quiet for 90+ days and send a low-pressure check-in.' },
+          { type: 'run-divider', label: 'Completed · Jul 30, 10:00 AM', latest: true },
+          { type: 'ai', text: 'Found 14 leads quiet for 90 days or more and sent each a short, low-pressure check-in referencing what they last looked at.' },
+          { type: 'automation-event', tone: 'success', label: '14 check-ins sent', meta: '2 replies already · both re-engaged' },
+        ],
+      },
+      'automation-review-request': {
+        name: 'Post-closing review request',
+        role: 'marketing',
+        actions: ['emailed', 'campaign'],
+        automation: true,
+        trigger: 'Event · Deal status changes to Closed',
+        routineMessages: [
+          { type: 'user', text: 'When a deal closes, wait a week then ask the client for a review on Google and Zillow.' },
+          { type: 'ai', text: 'Active. I will watch for closed deals and send the review request seven days after closing.' },
+        ],
+        runs: [
+          {
+            id: 'review-request-harbor-walk',
+            label: 'Jul 29 · 10:00 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: 'Review request sent for 18 Harbor Walk',
+            detail: 'Closed Jul 22 · request sent on schedule',
+            duration: '8 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'The Harbor Walk closing hit its seven-day mark, so I sent the review request with direct links to Google and Zillow.' },
+              { type: 'toolcall', label: 'Sent review request for 18 Harbor Walk' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'When a deal closes, wait a week then ask the client for a review on Google and Zillow.' },
+          { type: 'ai', text: 'Active. I will watch for closed deals and send the review request seven days after closing.' },
+          { type: 'run-divider', label: 'Triggered · Jul 29, 10:00 AM', latest: true },
+          { type: 'ai', text: 'The Harbor Walk closing hit its seven-day mark, so I sent the review request with direct links to Google and Zillow.' },
+          { type: 'toolcall', label: 'Sent review request for 18 Harbor Walk' },
+        ],
+      },
+      'automation-birthday-checkin': {
+        name: 'Client birthday check-in',
+        role: 'isa',
+        actions: ['texted'],
+        automation: true,
+        trigger: 'Recurring · Daily at 8:00 AM',
+        routineMessages: [
+          { type: 'user', text: 'Every morning, text a quick happy birthday message to any past client whose birthday is today.' },
+          { type: 'ai', text: 'Scheduled. Every day at 8:00 AM I will check for client birthdays and send a short text.' },
+        ],
+        runs: [
+          {
+            id: 'birthday-aug-5',
+            label: 'Today, Aug 5 · 8:00 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: '2 birthday texts sent',
+            detail: 'The Alvarez family and Tom Nguyen',
+            duration: '4 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'Sent birthday texts to the Alvarez family and Tom Nguyen this morning.' },
+              { type: 'toolcall', label: 'Sent 2 birthday texts' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'Every morning, text a quick happy birthday message to any past client whose birthday is today.' },
+          { type: 'ai', text: 'Scheduled. Every day at 8:00 AM I will check for client birthdays and send a short text.' },
+          { type: 'run-divider', label: 'Completed · Today, 8:00 AM', latest: true },
+          { type: 'ai', text: 'Sent birthday texts to the Alvarez family and Tom Nguyen this morning.' },
+          { type: 'toolcall', label: 'Sent 2 birthday texts' },
+        ],
+      },
+      'automation-listing-expiring': {
+        name: 'Expiring listing alert',
+        role: 'coordinator',
+        actions: ['mls'],
+        automation: true,
+        trigger: 'Event · Listing expires in 14 days',
+        routineMessages: [
+          { type: 'user', text: 'Warn me 14 days before any of our listings expire so we can talk to the seller about renewing.' },
+          { type: 'ai', text: 'Active. I will watch listing expiration dates and flag anything hitting the 14-day mark.' },
+        ],
+        runs: [
+          {
+            id: 'expiring-sunset-ter',
+            label: 'Today, Aug 5 · 7:40 AM',
+            status: 'error',
+            statusLabel: 'Stopped',
+            summary: '90 Sunset Ter expires in 14 days',
+            detail: 'MLS sync failed, expiration date unconfirmed',
+            duration: '6 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: '90 Sunset Ter is approaching its listing expiration, but I could not confirm the exact date because the MLS sync failed partway through.' },
+              { type: 'automation-event', tone: 'error', label: 'Run stopped before confirming expiration date', meta: 'Reconnect the MLS feed to retry' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'Warn me 14 days before any of our listings expire so we can talk to the seller about renewing.' },
+          { type: 'ai', text: 'Active. I will watch listing expiration dates and flag anything hitting the 14-day mark.' },
+          { type: 'run-divider', label: 'Triggered · Today, 7:40 AM', latest: true },
+          { type: 'ai', text: '90 Sunset Ter is approaching its listing expiration, but I could not confirm the exact date because the MLS sync failed partway through.' },
+          { type: 'automation-event', tone: 'error', label: 'Run stopped before confirming expiration date', meta: 'Reconnect the MLS feed to retry' },
+        ],
+      },
+      'automation-referral-thankyou': {
+        name: 'Referral thank-you note',
+        role: 'isa',
+        actions: ['emailed'],
+        automation: true,
+        trigger: 'Event · Referral tagged in CRM',
+        routineMessages: [
+          { type: 'user', text: 'Whenever someone tags a new referral in the CRM, send the referrer a thank-you note the same day.' },
+          { type: 'ai', text: 'Active. I will watch for new referral tags and send a thank-you note within the day.' },
+        ],
+        runs: [
+          {
+            id: 'referral-patel',
+            label: 'Jul 31 · 3:12 PM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: 'Thanked Priya Shah for referring the Patels',
+            detail: 'Note sent same day, opened at 4:02 PM',
+            duration: '5 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'Priya Shah referred the Patel family, so I sent her a thank-you note the same afternoon.' },
+              { type: 'automation-event', tone: 'success', label: 'Thank-you note delivered', meta: 'Opened at 4:02 PM' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'Whenever someone tags a new referral in the CRM, send the referrer a thank-you note the same day.' },
+          { type: 'ai', text: 'Active. I will watch for new referral tags and send a thank-you note within the day.' },
+          { type: 'run-divider', label: 'Triggered · Jul 31, 3:12 PM', latest: true },
+          { type: 'ai', text: 'Priya Shah referred the Patel family, so I sent her a thank-you note the same afternoon.' },
+          { type: 'automation-event', tone: 'success', label: 'Thank-you note delivered', meta: 'Opened at 4:02 PM' },
+        ],
+      },
+      'automation-market-report': {
+        name: 'Monthly market report',
+        role: 'marketing',
+        actions: ['documents', 'campaign'],
+        automation: true,
+        trigger: 'Recurring · 1st of the month at 7:00 AM',
+        routineMessages: [
+          { type: 'user', text: 'On the first of every month, put together a market report for our farm area and send it to the full sphere.' },
+          { type: 'ai', text: 'Scheduled. On the 1st of each month at 7:00 AM I will compile the report and send it to your sphere list.' },
+        ],
+        runs: [
+          {
+            id: 'market-report-aug-1',
+            label: 'Aug 1 · 7:00 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: 'August market report sent to 412 contacts',
+            detail: 'Median price up 2.1% from July',
+            duration: '27 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'The August market report is out to 412 contacts. Median price in the farm area rose 2.1% from July, with inventory still tight.' },
+              { type: 'toolcall', label: 'Sent August market report to sphere (412 contacts)' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'On the first of every month, put together a market report for our farm area and send it to the full sphere.' },
+          { type: 'ai', text: 'Scheduled. On the 1st of each month at 7:00 AM I will compile the report and send it to your sphere list.' },
+          { type: 'run-divider', label: 'Completed · Aug 1, 7:00 AM', latest: true },
+          { type: 'ai', text: 'The August market report is out to 412 contacts. Median price in the farm area rose 2.1% from July, with inventory still tight.' },
+          { type: 'toolcall', label: 'Sent August market report to sphere (412 contacts)' },
+        ],
+      },
       'automation-anniversary': {
         name: 'Home anniversary check-in',
         role: 'isa',
@@ -1281,6 +1959,108 @@ function app() {
           { type: 'automation-event', tone: 'success', label: 'Email delivered', meta: 'Opened at 10:14 AM' },
           { type: 'user', text: 'Perfect. Add a reminder for me to call them next week.' },
           { type: 'ai', text: 'Done. I added a call reminder for August 11 at 2:00 PM.' },
+        ],
+      },
+      'automation-open-house-invite': {
+        name: 'Open house invite blast',
+        role: 'marketing',
+        actions: ['emailed', 'campaign'],
+        automation: true,
+        trigger: 'One time · Jul 28, 2026 at 9:00 AM',
+        routineMessages: [
+          { type: 'user', text: 'On Jul 28 at 9:00 AM, send an invite for Saturday’s open house at 1847 Maple Ridge Dr to everyone in the neighborhood farm list.' },
+          { type: 'ai', text: 'Scheduled for July 28 at 9:00 AM. The invite is drafted and ready for the farm list.' },
+        ],
+        runs: [
+          {
+            id: 'open-house-invite-maple-ridge',
+            label: 'Jul 28 · 9:00 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: 'Invite sent to 286 farm contacts',
+            detail: '41 opens within the first hour',
+            duration: '11 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'The open house invite for 1847 Maple Ridge Dr went out to all 286 farm contacts.' },
+              { type: 'automation-event', tone: 'success', label: 'Campaign sent', meta: '41 opens in the first hour' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'On Jul 28 at 9:00 AM, send an invite for Saturday’s open house at 1847 Maple Ridge Dr to everyone in the neighborhood farm list.' },
+          { type: 'ai', text: 'Scheduled for July 28 at 9:00 AM. The invite is drafted and ready for the farm list.' },
+          { type: 'run-divider', label: 'Completed · Jul 28, 9:00 AM', latest: true },
+          { type: 'ai', text: 'The open house invite for 1847 Maple Ridge Dr went out to all 286 farm contacts.' },
+          { type: 'automation-event', tone: 'success', label: 'Campaign sent', meta: '41 opens in the first hour' },
+        ],
+      },
+      'automation-holiday-card': {
+        name: 'Holiday card campaign',
+        role: 'marketing',
+        actions: ['documents', 'campaign'],
+        automation: true,
+        trigger: 'One time · Dec 15, 2025 at 9:00 AM',
+        routineMessages: [
+          { type: 'user', text: 'On Dec 15, send the holiday card design to the full client list.' },
+          { type: 'ai', text: 'Scheduled for December 15 at 9:00 AM. The card design and mailing list are ready.' },
+        ],
+        runs: [
+          {
+            id: 'holiday-card-dec-15',
+            label: 'Dec 15, 2025 · 9:00 AM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: 'Holiday cards sent to 530 clients',
+            detail: 'Digital and print batches both delivered',
+            duration: '34 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'Holiday cards went out to all 530 clients — the digital batch delivered immediately and the print batch was handed off to the mail vendor.' },
+              { type: 'toolcall', label: 'Sent holiday campaign to 530 clients' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'On Dec 15, send the holiday card design to the full client list.' },
+          { type: 'ai', text: 'Scheduled for December 15 at 9:00 AM. The card design and mailing list are ready.' },
+          { type: 'run-divider', label: 'Completed · Dec 15, 9:00 AM', latest: true },
+          { type: 'ai', text: 'Holiday cards went out to all 530 clients — the digital batch delivered immediately and the print batch was handed off to the mail vendor.' },
+          { type: 'toolcall', label: 'Sent holiday campaign to 530 clients' },
+        ],
+      },
+      'automation-listing-video': {
+        name: 'New listing video promo',
+        role: 'marketing',
+        actions: ['images', 'campaign'],
+        automation: true,
+        trigger: 'One time · Jul 20, 2026 at 3:00 PM',
+        routineMessages: [
+          { type: 'user', text: 'On Jul 20, put together a short video promo for the Birchwood Ln listing and post it to social.' },
+          { type: 'ai', text: 'Scheduled for July 20 at 3:00 PM. The promo clip is drafted from the listing photos and ready to post.' },
+        ],
+        runs: [
+          {
+            id: 'listing-video-birchwood',
+            label: 'Jul 20 · 3:00 PM',
+            status: 'complete',
+            statusLabel: 'Completed',
+            summary: 'Video promo posted for 212 Birchwood Ln',
+            detail: '1,204 views in the first day',
+            duration: '19 sec',
+            latest: true,
+            messages: [
+              { type: 'ai', text: 'The video promo for 212 Birchwood Ln is live across your social accounts.' },
+              { type: 'automation-event', tone: 'success', label: 'Promo posted', meta: '1,204 views in the first day' },
+            ],
+          },
+        ],
+        messages: [
+          { type: 'user', text: 'On Jul 20, put together a short video promo for the Birchwood Ln listing and post it to social.' },
+          { type: 'ai', text: 'Scheduled for July 20 at 3:00 PM. The promo clip is drafted from the listing photos and ready to post.' },
+          { type: 'run-divider', label: 'Completed · Jul 20, 3:00 PM', latest: true },
+          { type: 'ai', text: 'The video promo for 212 Birchwood Ln is live across your social accounts.' },
+          { type: 'automation-event', tone: 'success', label: 'Promo posted', meta: '1,204 views in the first day' },
         ],
       },
       'pin-1': {
@@ -2118,201 +2898,563 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 
-/* ---------- Hold-to-reposition touchpoint (press ~0.5s, then drag vertically) ----------
-   Holding the touchpoint past HOLD_MS lets it slide up/down along the viewport instead
-   of opening the drawer. Any pointer movement before HOLD_MS elapses cancels the hold
-   outright, so a normal tap is never affected — release before the threshold always
-   falls through to the existing @click="openDrawer". Position is stored as a 0–1 ratio
-   (not raw px) in localStorage, same spirit as chromeStyle/coordinatorPattern above, so
-   it re-derives correctly after a viewport resize instead of drifting off-screen. */
+/* ---------- Four-edge dockable touchpoint ----------
+   Pressing for half a second lifts the control into move mode on every pointer type.
+   During the gesture it follows the pointer directly, previews the nearest edge
+   with hysteresis, and stores an edge + normalized ratio so resize/orientation
+   changes cannot strand it. */
 document.addEventListener('DOMContentLoaded', function () {
   const touchpoint = document.querySelector('.right-edge-touchpoint');
   if (!touchpoint) return;
 
+  let preview = document.querySelector('.touchpoint-dock-preview');
+  if (!preview) {
+    preview = document.createElement('div');
+    preview.className = 'touchpoint-dock-preview';
+    preview.dataset.edge = 'right';
+    preview.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(preview);
+  }
+
+  let status = document.querySelector('.touchpoint-dock-status');
+  if (!status) {
+    status = document.createElement('span');
+    status.className = 'touchpoint-dock-status';
+    status.setAttribute('aria-live', 'polite');
+    status.setAttribute('aria-atomic', 'true');
+    document.body.appendChild(status);
+  }
+
+  touchpoint.dataset.dockEdge ||= 'right';
+  touchpoint.setAttribute('aria-keyshortcuts', 'Alt+M');
+  touchpoint.title = 'Click to open · hold for 0.5 seconds to reposition';
+
+  const EDGES = ['top', 'right', 'bottom', 'left'];
+  const STORAGE_KEY = 'v2DrawerTouchpointDockV2';
+  const LEGACY_STORAGE_KEY = 'v2DrawerTouchpointTopRatio';
   const HOLD_MS = 500;
-  const REVEAL_MS = 180; // comfortably past a normal tap's press-release time, so the
-                          // hold cue below never shows up for (and never risks slowing
-                          // down) an ordinary click-to-open
+  const HOLD_CUE_MS = 120;
+  const CLICK_SLOP_PX = 8;
   const EDGE_MARGIN = 12;
-  const MOVE_CANCEL_PX = 24; // generous long-press slop — a hand actually trying to
-                              // hold a mouse/trackpad still still drifts several px
-  const MAX_OVERSHOOT = 64;
-  const OVERSHOOT_DAMPING = 0.3;
-  const STORAGE_KEY = 'v2DrawerTouchpointTopRatio';
+  const EDGE_HYSTERESIS = 20;
+  const FLOAT_MARGIN = 8;
+  const OVERSHOOT_DAMPING = 0.24;
+  const MAX_OVERSHOOT = 36;
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  let shortSize = 45;
+  let longSize = 122;
   let gesture = null;
+  let settleTimer = null;
+  let settleListener = null;
+  let returnAnimation = null;
 
-  function readSavedRatio() {
-    const raw = parseFloat(localStorage.getItem(STORAGE_KEY));
-    return Number.isNaN(raw) ? null : Math.min(1, Math.max(0, raw));
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
   }
 
-  function bounds(height) {
-    const min = EDGE_MARGIN;
-    const max = Math.max(min, window.innerHeight - height - EDGE_MARGIN);
-    return { min, max };
+  function normalizeDock(value) {
+    const edge = EDGES.includes(value?.edge) ? value.edge : 'right';
+    const parsedRatio = Number(value?.ratio);
+    const ratio = Number.isFinite(parsedRatio) ? clamp(parsedRatio, 0, 1) : 0.5;
+    return { version: 2, edge, ratio };
   }
 
-  function placeFromRatio(ratio) {
-    const height = touchpoint.getBoundingClientRect().height;
-    const { min, max } = bounds(height);
-    touchpoint.style.top = `${min + ratio * (max - min)}px`;
-    touchpoint.style.transform = 'scale(1)';
+  function readDock() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved) return normalizeDock(saved);
+    } catch {}
+
+    try {
+      const legacy = parseFloat(localStorage.getItem(LEGACY_STORAGE_KEY));
+      if (Number.isFinite(legacy)) return normalizeDock({ edge: 'right', ratio: legacy });
+    } catch {}
+
+    return normalizeDock({ edge: 'right', ratio: 0.5 });
   }
 
-  // Pins whatever's currently on-screen (the CSS default centering, or an already-
-  // restored custom spot) as literal top/transform — the same conversion openDrawer's
-  // flatten uses — so transform is free for the hold/drag scale feedback below without
-  // fighting the base rule's translateY(-50%).
-  function pinCurrentPosition() {
+  let currentDock = readDock();
+
+  function saveDock() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentDock));
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    } catch {}
+  }
+
+  function updateMeasurements() {
+    if (touchpoint.dataset.dockEdge === 'floating' || touchpoint.classList.contains('right-edge-touchpoint--flattening')) return;
     const rect = touchpoint.getBoundingClientRect();
-    touchpoint.style.top = `${rect.top}px`;
-    touchpoint.style.transform = 'scale(1)';
+    if (rect.width < 20 || rect.height < 20) return;
+    shortSize = Math.min(rect.width, rect.height);
+    longSize = Math.max(rect.width, rect.height);
   }
 
-  function restoreRestingPosition() {
-    const saved = readSavedRatio();
-    if (saved !== null) {
-      placeFromRatio(saved);
-    } else {
-      touchpoint.style.top = '';
-      touchpoint.style.transform = '';
-    }
+  function edgeSize(edge) {
+    return edge === 'left' || edge === 'right'
+      ? { width: shortSize, height: longSize }
+      : { width: longSize, height: shortSize };
   }
 
-  restoreRestingPosition();
-  window.addEventListener('resize', () => {
-    if (!gesture) restoreRestingPosition();
-  });
-
-  function clearTimers(g) {
-    clearTimeout(g.revealTimer);
-    clearTimeout(g.holdTimer);
-  }
-
-  function beginDrag(pointerId) {
-    if (!gesture || gesture.moved) return;
-    gesture.dragging = true;
-    gesture.height = touchpoint.getBoundingClientRect().height;
-    touchpoint.classList.remove('right-edge-touchpoint--holding');
-    touchpoint.classList.add('right-edge-touchpoint--dragging');
-    touchpoint.style.transform = 'scale(1.06)';
-  }
-
-  touchpoint.addEventListener('pointerdown', (e) => {
-    if (gesture || (e.button !== undefined && e.button !== 0)) return;
-
-    gesture = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      grabOffsetY: e.clientY - touchpoint.getBoundingClientRect().top,
-      dragging: false,
-      moved: false,
+  function safeInsets() {
+    const style = getComputedStyle(touchpoint);
+    const read = (name) => {
+      const parsed = parseFloat(style.getPropertyValue(name));
+      return Number.isFinite(parsed) ? parsed : 0;
     };
+    return {
+      top: read('--tp-safe-top'),
+      right: read('--tp-safe-right'),
+      bottom: read('--tp-safe-bottom'),
+      left: read('--tp-safe-left'),
+    };
+  }
 
-    // Capture the pointer immediately, not just once dragging begins — otherwise
-    // ordinary hand jitter during the hold can drift the cursor off the button, and
-    // pointerup fires on whatever's underneath instead of here. Without this the
-    // gesture never gets cleared and every future press on the touchpoint is ignored.
-    try { touchpoint.setPointerCapture(e.pointerId); } catch {}
-
-    gesture.revealTimer = setTimeout(() => {
-      if (!gesture || gesture.moved) return;
-      // Pin position and glow only — no scale change here. The one and only
-      // growth happens in beginDrag(), together with the icon morph, so
-      // engaging drag mode reads as a single stage rather than two.
-      pinCurrentPosition();
-      requestAnimationFrame(() => {
-        if (!gesture || gesture.moved) return;
-        touchpoint.classList.add('right-edge-touchpoint--holding');
-      });
-    }, REVEAL_MS);
-
-    gesture.holdTimer = setTimeout(() => beginDrag(e.pointerId), HOLD_MS);
-  });
-
-  touchpoint.addEventListener('pointermove', (e) => {
-    if (!gesture || e.pointerId !== gesture.pointerId) return;
-
-    if (!gesture.dragging) {
-      const dx = e.clientX - gesture.startX;
-      const dy = e.clientY - gesture.startY;
-      if (Math.abs(dx) > MOVE_CANCEL_PX || Math.abs(dy) > MOVE_CANCEL_PX) {
-        gesture.moved = true;
-        clearTimers(gesture);
-        touchpoint.classList.remove('right-edge-touchpoint--holding');
-        restoreRestingPosition();
-      }
-      return;
+  function viewportRect() {
+    const doc = document.documentElement;
+    const visual = window.visualViewport;
+    const visualIsInset = visual && (
+      visual.offsetLeft > 0 || visual.offsetTop > 0 || visual.height < window.innerHeight - 1
+    );
+    if (visualIsInset) {
+      return {
+        left: visual.offsetLeft,
+        top: visual.offsetTop,
+        width: Math.min(visual.width, doc.clientWidth),
+        height: visual.height,
+        right: visual.offsetLeft + Math.min(visual.width, doc.clientWidth),
+        bottom: visual.offsetTop + visual.height,
+      };
     }
+    const width = doc.clientWidth;
+    const height = window.innerHeight;
+    return { left: 0, top: 0, width, height, right: width, bottom: height };
+  }
 
+  function axisBounds(edge, size) {
+    const viewport = viewportRect();
+    const safe = safeInsets();
+    const minX = viewport.left + safe.left + EDGE_MARGIN;
+    const minY = viewport.top + safe.top + EDGE_MARGIN;
+    return {
+      viewport,
+      safe,
+      minX,
+      maxX: Math.max(minX, viewport.right - safe.right - EDGE_MARGIN - size.width),
+      minY,
+      maxY: Math.max(minY, viewport.bottom - safe.bottom - EDGE_MARGIN - size.height),
+    };
+  }
+
+  function positionForDock(dock, explicitSize) {
+    const size = explicitSize || edgeSize(dock.edge);
+    const bounds = axisBounds(dock.edge, size);
+    const { viewport, safe } = bounds;
+    if (dock.edge === 'left' || dock.edge === 'right') {
+      return {
+        x: dock.edge === 'left' ? viewport.left + safe.left : viewport.right - safe.right - size.width,
+        y: bounds.minY + dock.ratio * (bounds.maxY - bounds.minY),
+        size,
+      };
+    }
+    return {
+      x: bounds.minX + dock.ratio * (bounds.maxX - bounds.minX),
+      y: dock.edge === 'top' ? viewport.top + safe.top : viewport.bottom - safe.bottom - size.height,
+      size,
+    };
+  }
+
+  function setTransform(x, y, scale = 1) {
+    const safeX = Number.isFinite(x) ? x : 0;
+    const safeY = Number.isFinite(y) ? y : 0;
+    touchpoint.style.transform = `translate3d(${safeX.toFixed(2)}px, ${safeY.toFixed(2)}px, 0) scale(${scale})`;
+  }
+
+  function hidePreview() {
+    preview.classList.remove('is-visible');
+  }
+
+  function announce(message) {
+    status.textContent = '';
+    requestAnimationFrame(() => { status.textContent = message; });
+  }
+
+  function clearSettle() {
+    clearTimeout(settleTimer);
+    settleTimer = null;
+    if (settleListener) touchpoint.removeEventListener('transitionend', settleListener);
+    settleListener = null;
     touchpoint.classList.remove('right-edge-touchpoint--settling');
-    const { min, max } = bounds(gesture.height);
-    let top = e.clientY - gesture.grabOffsetY;
+    touchpoint.style.transition = '';
+  }
 
-    // Soft rubber-band resistance past the safe range instead of a hard stop.
-    if (top < min) {
-      top = min - Math.min((min - top) * OVERSHOOT_DAMPING, MAX_OVERSHOOT);
-    } else if (top > max) {
-      top = max + Math.min((top - max) * OVERSHOOT_DAMPING, MAX_OVERSHOOT);
+  function restore() {
+    clearSettle();
+    touchpoint.classList.add('right-edge-touchpoint--positioned');
+    touchpoint.classList.remove('right-edge-touchpoint--holding', 'right-edge-touchpoint--dragging');
+    touchpoint.dataset.dockEdge = currentDock.edge;
+    const position = positionForDock(currentDock);
+    setTransform(position.x, position.y, 1);
+    hidePreview();
+  }
+
+  function animateReturn() {
+    if (prefersReducedMotion || typeof touchpoint.animate !== 'function') return;
+    returnAnimation?.cancel();
+    returnAnimation = touchpoint.animate([
+      { opacity: 0, filter: 'blur(2px)' },
+      { opacity: 1, filter: 'blur(0)' },
+    ], {
+      duration: 180,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    });
+  }
+
+  function projectedDock(edge, centerX, centerY) {
+    const size = edgeSize(edge);
+    const bounds = axisBounds(edge, size);
+    if (edge === 'left' || edge === 'right') {
+      const y = clamp(centerY - size.height / 2, bounds.minY, bounds.maxY);
+      const span = bounds.maxY - bounds.minY;
+      return normalizeDock({ edge, ratio: span > 0 ? (y - bounds.minY) / span : 0.5 });
     }
+    const x = clamp(centerX - size.width / 2, bounds.minX, bounds.maxX);
+    const span = bounds.maxX - bounds.minX;
+    return normalizeDock({ edge, ratio: span > 0 ? (x - bounds.minX) / span : 0.5 });
+  }
 
-    touchpoint.style.top = `${top}px`;
-  });
+  function nearestEdge(centerX, centerY, activeEdge) {
+    const viewport = viewportRect();
+    const distances = {
+      top: Math.abs(centerY - viewport.top),
+      right: Math.abs(viewport.right - centerX),
+      bottom: Math.abs(viewport.bottom - centerY),
+      left: Math.abs(centerX - viewport.left),
+    };
+    const candidate = EDGES.reduce((best, edge) => distances[edge] < distances[best] ? edge : best, EDGES[0]);
+    if (!activeEdge || candidate === activeEdge) return candidate;
+    return distances[candidate] + EDGE_HYSTERESIS < distances[activeEdge] ? candidate : activeEdge;
+  }
 
-  function finishGesture(e, isCancel) {
-    if (!gesture || e.pointerId !== gesture.pointerId) return;
-    const g = gesture;
-    clearTimers(g);
+  function positionPreview(dock) {
+    const position = positionForDock(dock);
+    const viewport = viewportRect();
+    const safe = safeInsets();
+    const vertical = dock.edge === 'left' || dock.edge === 'right';
+    const length = Math.max(64, (vertical ? position.size.height : position.size.width) - 24);
+    const thickness = 5;
+    let x;
+    let y;
+    if (vertical) {
+      x = dock.edge === 'left' ? viewport.left + safe.left : viewport.right - safe.right - thickness;
+      y = position.y + (position.size.height - length) / 2;
+      preview.style.width = `${thickness}px`;
+      preview.style.height = `${length}px`;
+    } else {
+      x = position.x + (position.size.width - length) / 2;
+      y = dock.edge === 'top' ? viewport.top + safe.top : viewport.bottom - safe.bottom - thickness;
+      preview.style.width = `${length}px`;
+      preview.style.height = `${thickness}px`;
+    }
+    preview.dataset.edge = dock.edge;
+    preview.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+    preview.classList.add('is-visible');
+  }
+
+  function rubberClamp(value, min, max) {
+    if (value < min) return min - Math.min((min - value) * OVERSHOOT_DAMPING, MAX_OVERSHOOT);
+    if (value > max) return max + Math.min((value - max) * OVERSHOOT_DAMPING, MAX_OVERSHOOT);
+    return value;
+  }
+
+  function updateLiveDrag(clientX, clientY) {
+    if (!gesture?.dragging) return;
+    const viewport = viewportRect();
+    const minX = viewport.left + FLOAT_MARGIN;
+    const maxX = Math.max(minX, viewport.right - FLOAT_MARGIN - gesture.width);
+    const minY = viewport.top + FLOAT_MARGIN;
+    const maxY = Math.max(minY, viewport.bottom - FLOAT_MARGIN - gesture.height);
+    const x = rubberClamp(clientX - gesture.grabOffsetX, minX, maxX);
+    const y = rubberClamp(clientY - gesture.grabOffsetY, minY, maxY);
+    gesture.x = x;
+    gesture.y = y;
+    setTransform(x, y, 1.03);
+
+    const centerX = x + gesture.width / 2;
+    const centerY = y + gesture.height / 2;
+    gesture.targetEdge = nearestEdge(centerX, centerY, gesture.targetEdge);
+    gesture.previewDock = projectedDock(gesture.targetEdge, centerX, centerY);
+    positionPreview(gesture.previewDock);
+  }
+
+  function queueLiveDrag(clientX, clientY) {
+    if (!gesture) return;
+    gesture.lastX = clientX;
+    gesture.lastY = clientY;
+    if (gesture.raf) return;
+    gesture.raf = requestAnimationFrame(() => {
+      if (!gesture) return;
+      gesture.raf = null;
+      updateLiveDrag(gesture.lastX, gesture.lastY);
+    });
+  }
+
+  function clearGestureTimers(value) {
+    clearTimeout(value?.cueTimer);
+    clearTimeout(value?.holdTimer);
+    if (value?.raf) cancelAnimationFrame(value.raf);
+  }
+
+  function beginDrag() {
+    if (!gesture || gesture.dragging) return;
+    clearGestureTimers(gesture);
+    const start = touchpoint.getBoundingClientRect();
+    const anchorX = gesture.keyboard ? 0.5 : gesture.anchorX;
+    const anchorY = gesture.keyboard ? 0.5 : gesture.anchorY;
+
+    touchpoint.style.transition = 'none';
+    touchpoint.classList.remove('right-edge-touchpoint--holding', 'right-edge-touchpoint--settling');
+    touchpoint.classList.add('right-edge-touchpoint--positioned', 'right-edge-touchpoint--dragging');
+    touchpoint.dataset.dockEdge = 'floating';
+
+    gesture.width = touchpoint.offsetWidth || longSize;
+    gesture.height = touchpoint.offsetHeight || shortSize;
+    const x = gesture.lastX - anchorX * gesture.width;
+    const y = gesture.lastY - anchorY * gesture.height;
+    gesture.grabOffsetX = gesture.lastX - x;
+    gesture.grabOffsetY = gesture.lastY - y;
+    gesture.dragging = true;
+    gesture.targetEdge = gesture.originalDock.edge;
+    touchpoint.style.transition = '';
+    updateLiveDrag(gesture.lastX, gesture.lastY);
+  }
+
+  function markClickSuppressed() {
+    touchpoint.dataset.suppressDockClick = 'true';
+    setTimeout(() => { delete touchpoint.dataset.suppressDockClick; }, 0);
+  }
+
+  function finishDrag({ cancel = false, keyboard = false } = {}) {
+    if (!gesture) return;
+    const finished = gesture;
+    clearGestureTimers(finished);
     gesture = null;
-    try { touchpoint.releasePointerCapture(g.pointerId); } catch {}
+    touchpoint.classList.remove('right-edge-touchpoint--holding');
 
-    if (!g.dragging) {
-      touchpoint.classList.remove('right-edge-touchpoint--holding');
-      restoreRestingPosition();
+    if (!finished.dragging) {
+      if (finished.moved) markClickSuppressed();
+      restore();
       return;
     }
 
-    const { min, max } = bounds(g.height);
-    const rawTop = parseFloat(touchpoint.style.top);
-    const currentTop = Number.isNaN(rawTop) ? min : rawTop;
-    const settledTop = Math.min(max, Math.max(min, currentTop));
-    const ratio = max > min ? (settledTop - min) / (max - min) : 0;
-    localStorage.setItem(STORAGE_KEY, ratio.toFixed(4));
+    if (cancel) {
+      currentDock = finished.originalDock;
+      touchpoint.classList.remove('right-edge-touchpoint--dragging');
+      restore();
+      announce('Repositioning canceled.');
+      return;
+    }
 
+    const oldRect = touchpoint.getBoundingClientRect();
+    currentDock = normalizeDock(finished.previewDock || finished.originalDock);
+    saveDock();
     touchpoint.classList.remove('right-edge-touchpoint--dragging');
     touchpoint.classList.add('right-edge-touchpoint--settling');
-    touchpoint.style.top = `${settledTop}px`;
-    touchpoint.style.transform = 'scale(1)';
+    touchpoint.dataset.dockEdge = currentDock.edge;
 
-    const cleanup = (ev) => {
-      if (ev && ev.target !== touchpoint) return;
-      touchpoint.removeEventListener('transitionend', cleanup);
-      touchpoint.classList.remove('right-edge-touchpoint--settling');
+    touchpoint.style.transition = 'none';
+    const settledSize = {
+      width: touchpoint.offsetWidth || edgeSize(currentDock.edge).width,
+      height: touchpoint.offsetHeight || edgeSize(currentDock.edge).height,
     };
-    if (prefersReducedMotion) cleanup();
-    else touchpoint.addEventListener('transitionend', cleanup);
+    const startX = oldRect.left + oldRect.width / 2 - settledSize.width / 2;
+    const startY = oldRect.top + oldRect.height / 2 - settledSize.height / 2;
+    setTransform(startX, startY, 1.03);
+    void touchpoint.offsetWidth;
+    touchpoint.style.transition = '';
 
-    // The completed hold must not also open the drawer via the click that follows
-    // this pointerup — consumed (and cleared) by the capturing listener below.
-    if (!isCancel) touchpoint.dataset.justDragged = 'true';
+    const target = positionForDock(currentDock, settledSize);
+    const cleanup = () => {
+      clearSettle();
+      touchpoint.dataset.dockEdge = currentDock.edge;
+      setTransform(target.x, target.y, 1);
+      updateMeasurements();
+      hidePreview();
+      announce(`AI activity control docked to the ${currentDock.edge} edge.`);
+    };
+
+    if (keyboard || prefersReducedMotion) {
+      setTransform(target.x, target.y, 1);
+      cleanup();
+    } else {
+      settleListener = (event) => {
+        if (event.target !== touchpoint || event.propertyName !== 'transform') return;
+        cleanup();
+      };
+      touchpoint.addEventListener('transitionend', settleListener);
+      settleTimer = setTimeout(cleanup, 520);
+      requestAnimationFrame(() => setTransform(target.x, target.y, 1));
+    }
+
+    if (!keyboard) markClickSuppressed();
   }
 
-  touchpoint.addEventListener('pointerup', (e) => finishGesture(e, false));
-  touchpoint.addEventListener('pointercancel', (e) => finishGesture(e, true));
+  function cancelActiveGesture() {
+    if (!gesture) return;
+    finishDrag({ cancel: true, keyboard: Boolean(gesture.keyboard) });
+  }
 
-  // Attached to document with capture so it runs before the touchpoint's own bubble-
-  // phase @click (Alpine's openDrawer), regardless of listener registration order.
-  document.addEventListener('click', (e) => {
-    if (touchpoint.dataset.justDragged !== 'true') return;
-    delete touchpoint.dataset.justDragged;
-    if (e.target === touchpoint || touchpoint.contains(e.target)) {
-      e.preventDefault();
-      e.stopPropagation();
+  touchpoint.addEventListener('pointerdown', (event) => {
+    if (gesture || (event.button !== undefined && event.button !== 0) || event.isPrimary === false) return;
+    if (touchpoint.classList.contains('right-edge-touchpoint--settling')) restore();
+
+    const rect = touchpoint.getBoundingClientRect();
+    gesture = {
+      pointerId: event.pointerId,
+      pointerType: event.pointerType || 'mouse',
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      anchorX: clamp((event.clientX - rect.left) / Math.max(rect.width, 1), 0, 1),
+      anchorY: clamp((event.clientY - rect.top) / Math.max(rect.height, 1), 0, 1),
+      originalDock: { ...currentDock },
+      dragging: false,
+      moved: false,
+      keyboard: false,
+    };
+
+    try { touchpoint.setPointerCapture(event.pointerId); } catch {}
+    gesture.cueTimer = setTimeout(() => {
+      if (gesture && !gesture.dragging) touchpoint.classList.add('right-edge-touchpoint--holding');
+    }, HOLD_CUE_MS);
+    gesture.holdTimer = setTimeout(beginDrag, HOLD_MS);
+  });
+
+  touchpoint.addEventListener('pointermove', (event) => {
+    if (!gesture || gesture.keyboard || event.pointerId !== gesture.pointerId) return;
+    const distance = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY);
+    gesture.lastX = event.clientX;
+    gesture.lastY = event.clientY;
+    gesture.moved ||= distance > CLICK_SLOP_PX;
+
+    if (!gesture?.dragging) return;
+    event.preventDefault();
+    queueLiveDrag(event.clientX, event.clientY);
+  }, { passive: false });
+
+  function endPointerGesture(event, cancel) {
+    if (!gesture || gesture.keyboard || event.pointerId !== gesture.pointerId) return;
+    const pointerId = gesture.pointerId;
+    if (gesture.dragging && !cancel) {
+      gesture.lastX = event.clientX;
+      gesture.lastY = event.clientY;
+      updateLiveDrag(event.clientX, event.clientY);
+    }
+    try { touchpoint.releasePointerCapture(pointerId); } catch {}
+    finishDrag({ cancel });
+  }
+
+  touchpoint.addEventListener('pointerup', (event) => endPointerGesture(event, false));
+  touchpoint.addEventListener('pointercancel', (event) => endPointerGesture(event, true));
+
+  // Keyboard alternative to a drag: Alt+M lifts the focused touchpoint, arrows
+  // move the same floating preview, Enter docks, and Escape restores the origin.
+  touchpoint.addEventListener('keydown', (event) => {
+    if (!event.altKey || event.key.toLowerCase() !== 'm' || gesture) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = touchpoint.getBoundingClientRect();
+    gesture = {
+      pointerId: null,
+      pointerType: 'keyboard',
+      startX: rect.left + rect.width / 2,
+      startY: rect.top + rect.height / 2,
+      lastX: rect.left + rect.width / 2,
+      lastY: rect.top + rect.height / 2,
+      anchorX: 0.5,
+      anchorY: 0.5,
+      originalDock: { ...currentDock },
+      dragging: false,
+      moved: false,
+      keyboard: true,
+    };
+    beginDrag();
+    announce('Move mode. Use arrow keys, Enter to dock, or Escape to cancel.');
+  });
+
+  window.addEventListener('keydown', (event) => {
+    if (!gesture?.dragging) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      finishDrag({ cancel: true, keyboard: Boolean(gesture.keyboard) });
+      touchpoint.focus({ preventScroll: true });
+      return;
+    }
+    if (!gesture.keyboard) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      finishDrag({ keyboard: true });
+      touchpoint.focus({ preventScroll: true });
+      return;
+    }
+    const deltas = {
+      ArrowUp: [0, -1],
+      ArrowRight: [1, 0],
+      ArrowDown: [0, 1],
+      ArrowLeft: [-1, 0],
+    };
+    const delta = deltas[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const step = event.shiftKey ? 48 : 16;
+    queueLiveDrag(gesture.lastX + delta[0] * step, gesture.lastY + delta[1] * step);
+  }, true);
+
+  document.addEventListener('click', (event) => {
+    if (touchpoint.dataset.suppressDockClick !== 'true') return;
+    if (event.target === touchpoint || touchpoint.contains(event.target)) {
+      event.preventDefault();
+      event.stopPropagation();
+      delete touchpoint.dataset.suppressDockClick;
     }
   }, true);
+
+  window.addEventListener('blur', cancelActiveGesture);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelActiveGesture();
+  });
+
+  function handleViewportChange() {
+    if (gesture?.dragging) {
+      updateLiveDrag(gesture.lastX, gesture.lastY);
+    } else {
+      restore();
+    }
+  }
+  window.addEventListener('resize', handleViewportChange);
+  window.visualViewport?.addEventListener('resize', handleViewportChange);
+  window.visualViewport?.addEventListener('scroll', handleViewportChange);
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY || gesture) return;
+    currentDock = readDock();
+    restore();
+  });
+
+  updateMeasurements();
+  touchpoint.classList.add('right-edge-touchpoint--positioned');
+  restore();
+
+  window.drawerTouchpointDock = {
+    restore,
+    animateReturn,
+    cancelActiveGesture,
+    getDock: () => ({ ...currentDock }),
+  };
 });
 
 /* ---------- "Needs Input" job-card confirmations ----------

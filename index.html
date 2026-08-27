@@ -16,7 +16,7 @@
 </head>
 <body>
 
-<div class="page" x-data="app()" @keydown.escape.window="runThreadOpen ? closeRunThread(true) : closeDrawer()">
+<div class="page" x-data="app()" @keydown.escape.window="whatsNewOpen ? whatsNewOpen = false : (runThreadOpen ? closeRunThread(true) : closeDrawer())">
 
   <!-- ============== Top nav ============== -->
   <header class="topnav" aria-label="Top navigation">
@@ -94,9 +94,9 @@
           <div class="scaffold-note-controls">
             <span class="scaffold-note-controls-label">Automation treatment</span>
             <div class="chrome-toggle" role="group" aria-label="Automation treatment">
-              <button type="button" :class="{ 'is-active': automationTreatment === 'v1' }" @click="setAutomationTreatment('v1')">Version 1</button>
-              <button type="button" :class="{ 'is-active': automationTreatment === 'v2' }" @click="setAutomationTreatment('v2')">Version 2</button>
-              <button type="button" :class="{ 'is-active': automationTreatment === 'v3' }" @click="setAutomationTreatment('v3')">Version 3</button>
+              <button type="button" :class="{ 'is-active': automationTreatment === 'v1' }" @click="setAutomationTreatment('v1')">Single thread</button>
+              <button type="button" :class="{ 'is-active': automationTreatment === 'v2' }" @click="setAutomationTreatment('v2')">Overlay</button>
+              <button type="button" :class="{ 'is-active': automationTreatment === 'v3' }" @click="setAutomationTreatment('v3')">Thread</button>
             </div>
           </div>
           <div class="scaffold-note-controls">
@@ -112,10 +112,13 @@
 
   </div>
 
-  <!-- ============== AI drawer touchpoint (dark/sparkle variant) ============== -->
+  <!-- ============== Dockable AI drawer touchpoint (drawer always opens right) ============== -->
+  <div class="touchpoint-dock-preview" data-edge="right" aria-hidden="true"></div>
   <button class="right-edge-touchpoint right-edge-touchpoint--dark" type="button"
           aria-label="Open AI activity (29 unread)" x-ref="touchpoint"
-          @click="openDrawer($event)" x-show="!drawerOpen || touchpointFlattening">
+          aria-keyshortcuts="Alt+M" data-dock-edge="right"
+          title="Click to open · hold for 0.5 seconds to reposition"
+          @click="openDrawer($event)" x-show="!drawerOpen || touchpointFlattening || touchpointHiding">
     <span class="re-badge-slot">
       <span class="re-badge"><span class="badge-counter"><span>29</span></span></span>
     </span>
@@ -124,12 +127,16 @@
         <path d="M15.3516 3.99328L18 3L18.9938 0.351141C19.0734 0.139922 19.275 0 19.5 0C19.725 0 19.9266 0.139922 20.0062 0.351141L21 3L23.6484 3.99328C23.8594 4.0725 24 4.27453 24 4.5C24 4.725 23.8594 4.92656 23.6484 5.00625L21 6L20.0062 8.64844C19.9266 8.85938 19.725 9 19.5 9C19.275 9 19.0734 8.85938 18.9938 8.64844L18 6L15.3516 5.00625C15.0984 4.92656 15 4.725 15 4.5C15 4.27453 15.0984 4.0725 15.3516 3.99328ZM12.0844 8.77969L17.4281 11.25C17.6953 11.3719 17.8641 11.6391 17.8641 11.9344C17.8641 12.225 17.6953 12.4922 17.4281 12.6141L12.0844 15.0844L9.61406 20.4281C9.49219 20.6953 9.225 20.8641 8.93438 20.8641C8.63906 20.8641 8.37187 20.6953 8.25 20.4281L5.77969 15.0844L0.435562 12.6141C0.170016 12.4922 0 12.225 0 11.9344C0 11.6391 0.170016 11.3719 0.435562 11.25L5.77969 8.77969L8.25 3.43547C8.37187 3.17016 8.63906 3 8.93438 3C9.225 3 9.49219 3.17016 9.61406 3.43547L12.0844 8.77969ZM18.9938 15.3516C19.0734 15.0984 19.275 15 19.5 15C19.725 15 19.9266 15.0984 20.0062 15.3516L21 18L23.6484 18.9938C23.8594 19.0734 24 19.275 24 19.5C24 19.725 23.8594 19.9266 23.6484 20.0062L21 21L20.0062 23.6484C19.9266 23.8594 19.725 24 19.5 24C19.275 24 19.0734 23.8594 18.9938 23.6484L18 21L15.3516 20.0062C15.0984 19.9266 15 19.725 15 19.5C15 19.275 15.0984 19.0734 15.3516 18.9938L18 18L18.9938 15.3516Z" fill="currentColor"/>
       </svg>
       <svg class="re-icon-drag" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="m8 18 4 4 4-4"/>
         <path d="m8 6 4-4 4 4"/>
+        <path d="m8 18 4 4 4-4"/>
+        <path d="m6 8-4 4 4 4"/>
+        <path d="m18 8 4 4-4 4"/>
         <path d="M12 2v20"/>
+        <path d="M2 12h20"/>
       </svg>
     </span>
   </button>
+  <span class="touchpoint-dock-status" aria-live="polite" aria-atomic="true"></span>
 
   <!-- ============== AI activity panel (chat tab) ============== -->
   <aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="AI activity panel" x-ref="drawerPanel"
@@ -163,7 +170,7 @@
         </div>
       </div>
       <div class="drawer-header-actions">
-        <button class="drawer-icon-circle" type="button" aria-label="Help"><i class="fa-regular fa-circle-question"></i></button>
+        <button class="drawer-icon-circle" type="button" aria-label="Help" @click="whatsNewOpen = true"><i class="fa-regular fa-circle-question"></i></button>
         <span class="drawer-header-divider" aria-hidden="true"></span>
         <button class="drawer-icon-circle" type="button" aria-label="Expand"><i class="fa-solid fa-expand"></i></button>
         <button class="drawer-icon-circle" type="button" aria-label="Pin"><i class="fa-solid fa-thumbtack"></i></button>
@@ -1014,7 +1021,7 @@
           </section>
 
           <div class="drawer-composer"
-               x-show="!followup.active && !approvalV2.active"
+               x-show="!followup.active && !approvalV2.active && !automationSetup.active"
                :class="{
                  'is-generating': sendState === 'loading',
                  'is-automation-main': isAutomationChat && (automationTreatment === 'v2' || automationTreatment === 'v3'),
@@ -1094,6 +1101,39 @@
               <div class="followup-right">
                 <button type="button" class="followup-skip" @click="followupSkip(activeChat)">Skip question</button>
                 <button type="button" class="followup-send" :disabled="!followupHasAnswer" @click="followupSubmit(activeChat)"><i class="fa-solid fa-arrow-right"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Automation-setup composer takeover: scripted interview driving AI-created automations -->
+          <div class="drawer-composer-followup drawer-composer-automationsetup" x-show="automationSetup.active" x-cloak>
+            <div class="followup-content">
+              <div class="followup-head">
+                <p class="followup-question" x-text="automationSetup.thinking ? 'Thinking…' : (automationSetupStep ? automationSetupStep.text : '')"></p>
+              </div>
+              <div class="followup-options job-card-options" x-show="!automationSetup.thinking">
+                <template x-for="(opt, optIdx) in (automationSetupStep ? automationSetupStep.options : [])" :key="optIdx">
+                  <button type="button" class="option-pill" :class="{ 'is-selected': automationSetup.selectedIdx === optIdx }" @click="automationSetupSelectPill(optIdx)">
+                    <span x-text="opt.text"></span>
+                    <span class="option-tag" x-show="opt.recommended">Recommended</span>
+                    <span class="option-check"><i class="fa-solid fa-check"></i></span>
+                  </button>
+                </template>
+                <div class="option-write-in-wrap">
+                  <input type="text" class="option-write-in" placeholder="Type your own option or give input..."
+                         :class="{ 'is-active': automationSetup.selectedIdx === null && automationSetup.writeInText.trim().length > 0 }"
+                         x-model="automationSetup.writeInText"
+                         @focus="automationSetup.selectedIdx = null"
+                         @input="automationSetupWriteInChanged()"
+                         @keydown.enter="automationSetup.writeInText.trim() && automationSetupSubmit()">
+                  <span class="option-check"><i class="fa-solid fa-check"></i></span>
+                </div>
+              </div>
+            </div>
+            <div class="followup-bar" x-show="!automationSetup.thinking">
+              <button type="button" class="icon-btn" aria-label="Add attachment"><i class="fa-solid fa-plus"></i></button>
+              <div class="followup-right">
+                <button type="button" class="followup-send" :disabled="!automationSetupHasAnswer" @click="automationSetupSubmit()"><i class="fa-solid fa-arrow-right"></i></button>
               </div>
             </div>
           </div>
@@ -1895,6 +1935,135 @@ Daniel</div>
 
         </div>
       </section>
+    </div>
+
+    <!-- "What's New with Gabbi" modal — opened from the header's Help button. Absolutely
+         positioned within .drawer-panel (not the viewport) so the blur overlay only ever
+         covers the drawer, matching the design. -->
+    <div class="whatsnew-overlay" x-show="whatsNewOpen" x-cloak @click.self="whatsNewOpen = false"
+         x-transition:enter="whatsnew-overlay-enter" x-transition:enter-start="whatsnew-overlay-enter-start" x-transition:enter-end="whatsnew-overlay-enter-end"
+         x-transition:leave="whatsnew-overlay-leave" x-transition:leave-start="whatsnew-overlay-leave-start" x-transition:leave-end="whatsnew-overlay-leave-end">
+      <div class="whatsnew-modal" role="dialog" aria-modal="true" aria-label="What's new with Gabbi"
+           x-show="whatsNewOpen"
+           x-transition:enter="whatsnew-modal-enter" x-transition:enter-start="whatsnew-modal-enter-start" x-transition:enter-end="whatsnew-modal-enter-end"
+           x-transition:leave="whatsnew-modal-leave" x-transition:leave-start="whatsnew-modal-leave-start" x-transition:leave-end="whatsnew-modal-leave-end">
+        <div class="whatsnew-head">
+          <h2 class="whatsnew-title">What&rsquo;s New with Gabbi</h2>
+          <button class="drawer-icon-circle" type="button" aria-label="Close" @click="whatsNewOpen = false"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="whatsnew-content">
+          <article class="whatsnew-entry">
+            <div class="whatsnew-entry-head">
+              <span class="whatsnew-date">October 24, 2026</span>
+              <h3 class="whatsnew-entry-title">UI polish and human-in-the-loop</h3>
+            </div>
+            <div class="whatsnew-tags">
+              <span class="whatsnew-tag">Filtering</span>
+              <span class="whatsnew-tag">CRM</span>
+              <span class="whatsnew-tag">AskGabbi</span>
+            </div>
+            <div class="whatsnew-body">
+              <p>AskGabbi can now pause before taking an action so you can review, edit, or decline it — putting you in the driver's seat for actions it takes on your behalf.</p>
+              <p>Alongside that, the chat itself got a polish pass so it's easier to see what AskGabbi is doing and share context with it.</p>
+              <p class="whatsnew-subhead">How to Use It</p>
+              <ul>
+                <li>Approve before sending: When AskGabbi proposes an action, you'll see a card where you can Approve, or Decline.</li>
+              </ul>
+              <p class="whatsnew-subhead">What's New</p>
+              <ul>
+                <li>Human-in-the-loop approvals: Edit proposed inputs instead of starting the request over. Declining is a hard "no."</li>
+                <li>Tool activity in the transcript: Actions appear inline, collapsible, with visible arguments and results.</li>
+              </ul>
+              <p class="whatsnew-subhead">Good to Know</p>
+              <ul>
+                <li>Sources collapse by default for a cleaner transcript.</li>
+                <li>Markdown in AskGabbi's replies now renders more consistently.</li>
+                <li>Error messages are friendlier when something goes wrong.</li>
+              </ul>
+            </div>
+          </article>
+
+          <div class="whatsnew-divider"></div>
+
+          <article class="whatsnew-entry">
+            <div class="whatsnew-entry-head">
+              <span class="whatsnew-date">October 24, 2026</span>
+              <h3 class="whatsnew-entry-title">Hyper-Local Marketing Add-on is Now Live</h3>
+            </div>
+            <div class="whatsnew-tags">
+              <span class="whatsnew-tag">Filtering</span>
+              <span class="whatsnew-tag">CRM</span>
+              <span class="whatsnew-tag">AskGabbi</span>
+            </div>
+            <div class="whatsnew-body">
+              <p>Gabbi can now generate complete, localized social and email campaigns from a single MLS listing number. Unlike standard templates, Gabbi analyzes community demographics, historic pricing trends, and neighborhood amenities to write tailored ad copy that speaks directly to local buyers. It automatically structures high-converting carousel formats, extracts listing highlights, and matches your brand voice perfectly.</p>
+              <p>With the Agentic Marketing Add-on active, Gabbi continuously monitors campaign performance within your CRM. If an ad experiences a drop in click-through rate, Gabbi flags the shift and drafts refreshed copy variations with localized angles automatically, ensuring your ad budget always yields maximum momentum. It's like having a copywriter and a performance marketer on standby 24/7.</p>
+            </div>
+          </article>
+
+          <div class="whatsnew-divider"></div>
+
+          <article class="whatsnew-entry">
+            <div class="whatsnew-entry-head">
+              <span class="whatsnew-date">October 10, 2026</span>
+              <h3 class="whatsnew-entry-title">Faster lead scoring, fewer false positives</h3>
+            </div>
+            <div class="whatsnew-tags">
+              <span class="whatsnew-tag">Leads</span>
+              <span class="whatsnew-tag">Scoring</span>
+            </div>
+            <div class="whatsnew-body">
+              <p>We retrained the lead scoring model on a larger, more recent set of closed transactions. Hot leads now surface faster, and the "warm" bucket has noticeably fewer stale contacts sitting in it.</p>
+              <ul>
+                <li>Score changes now show up in the timeline instead of just the lead's summary card.</li>
+                <li>You can hover a score to see the top three factors that moved it.</li>
+              </ul>
+            </div>
+          </article>
+
+          <div class="whatsnew-divider"></div>
+
+          <article class="whatsnew-entry">
+            <div class="whatsnew-entry-head">
+              <span class="whatsnew-date">September 29, 2026</span>
+              <h3 class="whatsnew-entry-title">Automations tab redesign</h3>
+            </div>
+            <div class="whatsnew-tags">
+              <span class="whatsnew-tag">Automations</span>
+              <span class="whatsnew-tag">CRM</span>
+            </div>
+            <div class="whatsnew-body">
+              <p>The Automations tab got a full visual pass — clearer status badges, a run history you can actually scan, and one-click pause/resume on any active sequence.</p>
+              <p class="whatsnew-subhead">What's New</p>
+              <ul>
+                <li>Run history now groups by day instead of one long flat list.</li>
+                <li>Paused automations show why they're paused, not just that they are.</li>
+              </ul>
+            </div>
+          </article>
+
+          <div class="whatsnew-divider"></div>
+
+          <article class="whatsnew-entry">
+            <div class="whatsnew-entry-head">
+              <span class="whatsnew-date">September 12, 2026</span>
+              <h3 class="whatsnew-entry-title">Gabbi now drafts listing descriptions from photos</h3>
+            </div>
+            <div class="whatsnew-tags">
+              <span class="whatsnew-tag">Listings</span>
+              <span class="whatsnew-tag">AskGabbi</span>
+            </div>
+            <div class="whatsnew-body">
+              <p>Upload photos for a new listing and Gabbi will draft a first-pass description highlighting the features it can see — natural light, finishes, layout — so you're editing instead of starting from a blank page.</p>
+              <ul>
+                <li>Works best with 8+ photos covering the main living spaces.</li>
+                <li>Drafts land in the listing's description field as a suggestion, never auto-published.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
     </div>
   </aside>
 
