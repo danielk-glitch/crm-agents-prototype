@@ -53,6 +53,119 @@
   outline-offset: 3px;
 }
 
+/* Right-edge-only prototype: the grip is a separate hit target that appears
+   from the inward side of the touchpoint. Keeping it out of the resting state
+   preserves the compact silhouette while making the constrained drag explicit
+   once the user shows intent by hovering. */
+.re-edge-drag-handle {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  z-index: 2;
+  width: 28px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px solid rgba(216, 200, 250, 0.28);
+  border-radius: 6px;
+  background: #1B1B1D;
+  box-shadow: -5px 6px 16px rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+  cursor: ns-resize;
+  touch-action: none;
+  transition: opacity 120ms ease, border-color 120ms ease;
+}
+.re-edge-drag-handle::before {
+  content: '';
+  width: 10px;
+  height: 18px;
+  background: radial-gradient(circle, #D8C8FA 1.25px, transparent 1.5px) 0 0 / 5px 6px;
+  opacity: 0.62;
+  transition: opacity 120ms ease;
+}
+.re-edge-drag-handle::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 100%;
+  width: 8px;
+  height: calc(100% + 16px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .right-edge-touchpoint[data-reposition-mode="right-edge"]:hover .re-edge-drag-handle {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .right-edge-touchpoint[data-reposition-mode="right-edge"] .re-edge-drag-handle:hover::before {
+    opacity: 1;
+  }
+}
+.right-edge-touchpoint--edge-dragging .re-edge-drag-handle {
+  opacity: 1;
+  pointer-events: auto;
+  border-color: rgba(216, 200, 250, 0.5);
+}
+.right-edge-touchpoint--edge-dragging .re-edge-drag-handle::before { opacity: 1; }
+.right-edge-touchpoint--flattening .re-edge-drag-handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The tooltip is portaled to <body> so it can be placed inward from any dock
+   edge and clamped to the viewport without inheriting the touchpoint's drag
+   transform. app.js supplies its fixed x/y position and controls the short
+   intentional hover delay. */
+.touchpoint-help-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 120;
+  width: 264px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: #1B1B1D;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  color: #F6F3FA;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-align: left;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 125ms ease, visibility 0s linear 125ms;
+  will-change: opacity;
+}
+.touchpoint-help-tooltip.is-visible {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+.touchpoint-help-tooltip__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.touchpoint-help-tooltip__row + .touchpoint-help-tooltip__row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.touchpoint-help-tooltip__shortcut {
+  color: inherit;
+  white-space: nowrap;
+}
+
 /* Once the controller has measured the initial tab it positions every edge in
    the same transform coordinate system. This keeps live dragging on the
    compositor and avoids layout writes on each pointermove. */
@@ -320,6 +433,10 @@
   box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.28), 0 12px 32px rgba(0, 0, 0, 0.34);
   z-index: 95;
 }
+.right-edge-touchpoint--edge-dragging {
+  box-shadow: 0 0 0 3px rgba(117, 50, 250, 0.2), 0 10px 28px rgba(0, 0, 0, 0.3);
+  z-index: 95;
+}
 .right-edge-touchpoint--settling {
   transition: transform 420ms var(--dock-ease), background 180ms ease,
     border-color 180ms ease, box-shadow 220ms ease;
@@ -368,6 +485,8 @@
   .right-edge-touchpoint,
   .right-edge-touchpoint--settling,
   .re-sparkle svg,
+  .re-edge-drag-handle,
+  .touchpoint-help-tooltip,
   .touchpoint-dock-preview {
     transition-duration: 1ms !important;
   }

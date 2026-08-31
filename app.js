@@ -330,6 +330,15 @@ function app() {
       this.chromeStyle = style;
     },
 
+    // Touchpoint repositioning prototype toggle. "Anywhere" uses the long-press
+    // free-dock gesture; "right-edge" exposes a dedicated hover handle and keeps
+    // the touchpoint constrained to its original vertical rail.
+    repositionInteraction: 'anywhere', // 'anywhere' | 'right-edge'
+    setRepositionInteraction(mode) {
+      this.repositionInteraction = mode;
+      window.drawerTouchpointDock?.setInteractionMode(mode);
+    },
+
     // Coordinator pattern opt-in — 'separated' is the original header, where AI
     // Coordinator is its own larger pill beside the ISA/Marketing/Ops group.
     // 'combined' folds it into that same pill group (first, same sizing) and
@@ -730,6 +739,7 @@ function app() {
     openDrawer(event) {
       const touchpoint = event.currentTarget;
       const panel = this.$refs.drawerPanel;
+      const openedFromShortcut = event?.detail?.drawerShortcut === true;
       if (!touchpoint || !panel) {
         this.drawerOpen = true;
         return;
@@ -739,6 +749,19 @@ function app() {
       clearTimeout(this._touchpointHideTimer);
       this._touchpointHideTimer = null;
       touchpoint.classList.remove('right-edge-touchpoint--opening-away');
+
+      // A keyboard shortcut should feel immediate. Briefly suppress the panel
+      // transition while Alpine commits the open state, then restore the normal
+      // transition for later pointer-driven opens and closes.
+      if (openedFromShortcut) {
+        this.touchpointHiding = false;
+        panel.classList.add('drawer-panel--shortcut-open');
+        this.drawerOpen = true;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => panel.classList.remove('drawer-panel--shortcut-open'));
+        });
+        return;
+      }
 
       const dockEdge = touchpoint.dataset.dockEdge || 'right';
       if (dockEdge !== 'right') {
@@ -2925,9 +2948,41 @@ document.addEventListener('DOMContentLoaded', function () {
     document.body.appendChild(status);
   }
 
+  let helpTooltip = document.getElementById('touchpoint-help-tooltip');
+  if (!helpTooltip) {
+    const platform = navigator.userAgentData?.platform || navigator.platform || '';
+    const usesOptionKey = /mac|iphone|ipad|ipod/i.test(platform);
+    const shortcutModifier = usesOptionKey ? '⌥' : 'Alt';
+    const spokenModifier = usesOptionKey ? 'Option' : 'Alt';
+    helpTooltip = document.createElement('div');
+    helpTooltip.id = 'touchpoint-help-tooltip';
+    helpTooltip.className = 'touchpoint-help-tooltip';
+    helpTooltip.setAttribute('role', 'tooltip');
+    helpTooltip.innerHTML = `
+      <span class="touchpoint-help-tooltip__row">
+        <span class="touchpoint-help-tooltip__reposition-copy">Click and hold, then drag to any edge</span>
+      </span>
+      <span class="touchpoint-help-tooltip__row">
+        <span class="touchpoint-help-tooltip__shortcut" aria-label="Ask Gabbi, ${spokenModifier} plus P">
+          <span aria-hidden="true">Ask Gabbi (${shortcutModifier} + P)</span>
+        </span>
+      </span>`;
+    document.body.appendChild(helpTooltip);
+  }
+
+  let edgeDragHandle = touchpoint.querySelector('.re-edge-drag-handle');
+  if (!edgeDragHandle) {
+    edgeDragHandle = document.createElement('span');
+    edgeDragHandle.className = 're-edge-drag-handle';
+    edgeDragHandle.setAttribute('aria-hidden', 'true');
+    touchpoint.prepend(edgeDragHandle);
+  }
+
   touchpoint.dataset.dockEdge ||= 'right';
-  touchpoint.setAttribute('aria-keyshortcuts', 'Alt+M');
-  touchpoint.title = 'Click to open · hold for 0.5 seconds to reposition';
+  touchpoint.dataset.repositionMode = 'anywhere';
+  touchpoint.setAttribute('aria-keyshortcuts', 'Alt+P Alt+M');
+  touchpoint.setAttribute('aria-describedby', helpTooltip.id);
+  touchpoint.removeAttribute('title');
 
   const EDGES = ['top', 'right', 'bottom', 'left'];
   const STORAGE_KEY = 'v2DrawerTouchpointDockV2';
@@ -2940,6 +2995,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const FLOAT_MARGIN = 8;
   const OVERSHOOT_DAMPING = 0.24;
   const MAX_OVERSHOOT = 36;
+  const TOOLTIP_DELAY_MS = 450;
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let shortSize = 45;
@@ -2948,6 +3004,8 @@ document.addEventListener('DOMContentLoaded', function () {
   let settleTimer = null;
   let settleListener = null;
   let returnAnimation = null;
+  let tooltipTimer = null;
+  let interactionMode = 'anywhere';
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
@@ -3032,6 +3090,62 @@ document.addEventListener('DOMContentLoaded', function () {
     return { left: 0, top: 0, width, height, right: width, bottom: height };
   }
 
+  function positionHelpTooltip() {
+    const triggerRect = touchpoint.getBoundingClientRect();
+    const tooltipRect = { width: helpTooltip.offsetWidth, height: helpTooltip.offsetHeight };
+    const viewport = viewportRect();
+    const margin = 12;
+    const gap = 12;
+    const edge = touchpoint.dataset.dockEdge;
+    const handleOffset = interactionMode === 'right-edge' && edge === 'right'
+      ? triggerRect.left - edgeDragHandle.getBoundingClientRect().left
+      : 0;
+    let side = edge === 'right' ? 'left'
+      : edge === 'left' ? 'right'
+        : edge === 'top' ? 'bottom'
+          : edge === 'bottom' ? 'top'
+            : triggerRect.left - viewport.left >= viewport.right - triggerRect.right ? 'left' : 'right';
+    let x;
+    let y;
+
+    if (side === 'left' || side === 'right') {
+      x = side === 'left'
+        ? triggerRect.left - handleOffset - gap - tooltipRect.width
+        : triggerRect.right + gap;
+      y = triggerRect.top + (triggerRect.height - tooltipRect.height) / 2;
+    } else {
+      x = triggerRect.left + (triggerRect.width - tooltipRect.width) / 2;
+      y = side === 'top'
+        ? triggerRect.top - gap - tooltipRect.height
+        : triggerRect.bottom + gap;
+    }
+
+    const minX = viewport.left + margin;
+    const minY = viewport.top + margin;
+    const maxX = Math.max(minX, viewport.right - margin - tooltipRect.width);
+    const maxY = Math.max(minY, viewport.bottom - margin - tooltipRect.height);
+    helpTooltip.style.left = `${clamp(x, minX, maxX).toFixed(2)}px`;
+    helpTooltip.style.top = `${clamp(y, minY, maxY).toFixed(2)}px`;
+  }
+
+  function hideHelpTooltip() {
+    clearTimeout(tooltipTimer);
+    tooltipTimer = null;
+    helpTooltip.classList.remove('is-visible');
+  }
+
+  function showHelpTooltip() {
+    tooltipTimer = null;
+    if (gesture || touchpoint.getClientRects().length === 0) return;
+    positionHelpTooltip();
+    helpTooltip.classList.add('is-visible');
+  }
+
+  function scheduleHelpTooltip(delay = TOOLTIP_DELAY_MS) {
+    clearTimeout(tooltipTimer);
+    tooltipTimer = setTimeout(showHelpTooltip, delay);
+  }
+
   function axisBounds(edge, size) {
     const viewport = viewportRect();
     const safe = safeInsets();
@@ -3091,12 +3205,41 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function restore() {
     clearSettle();
+    if (interactionMode === 'right-edge' && currentDock.edge !== 'right') {
+      currentDock = normalizeDock({ edge: 'right', ratio: currentDock.ratio });
+    }
     touchpoint.classList.add('right-edge-touchpoint--positioned');
-    touchpoint.classList.remove('right-edge-touchpoint--holding', 'right-edge-touchpoint--dragging');
+    touchpoint.classList.remove(
+      'right-edge-touchpoint--holding',
+      'right-edge-touchpoint--dragging',
+      'right-edge-touchpoint--edge-dragging',
+    );
     touchpoint.dataset.dockEdge = currentDock.edge;
     const position = positionForDock(currentDock);
     setTransform(position.x, position.y, 1);
     hidePreview();
+    if (helpTooltip.classList.contains('is-visible')) positionHelpTooltip();
+  }
+
+  function setInteractionMode(mode) {
+    const nextMode = mode === 'right-edge' ? 'right-edge' : 'anywhere';
+    cancelActiveGesture();
+    hideHelpTooltip();
+    interactionMode = nextMode;
+    touchpoint.dataset.repositionMode = nextMode;
+
+    const repositionCopy = helpTooltip.querySelector('.touchpoint-help-tooltip__reposition-copy');
+    if (repositionCopy) {
+      repositionCopy.textContent = nextMode === 'right-edge'
+        ? 'Drag the handle to move along the right edge'
+        : 'Click and hold, then drag to any edge';
+    }
+
+    if (nextMode === 'right-edge' && currentDock.edge !== 'right') {
+      currentDock = normalizeDock({ edge: 'right', ratio: currentDock.ratio });
+      saveDock();
+    }
+    restore();
   }
 
   function animateReturn() {
@@ -3170,6 +3313,26 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function updateLiveDrag(clientX, clientY) {
     if (!gesture?.dragging) return;
+
+    if (gesture.edgeOnly) {
+      const size = { width: gesture.width, height: gesture.height };
+      const bounds = axisBounds('right', size);
+      const unclampedY = clientY - gesture.grabOffsetY;
+      const y = rubberClamp(unclampedY, bounds.minY, bounds.maxY);
+      const settledY = clamp(y, bounds.minY, bounds.maxY);
+      const span = bounds.maxY - bounds.minY;
+      const x = bounds.viewport.right - bounds.safe.right - gesture.width;
+      gesture.x = x;
+      gesture.y = y;
+      gesture.previewDock = normalizeDock({
+        edge: 'right',
+        ratio: span > 0 ? (settledY - bounds.minY) / span : 0.5,
+      });
+      setTransform(x, y, 1);
+      hidePreview();
+      return;
+    }
+
     const viewport = viewportRect();
     const minX = viewport.left + FLOAT_MARGIN;
     const maxX = Math.max(minX, viewport.right - FLOAT_MARGIN - gesture.width);
@@ -3215,6 +3378,23 @@ document.addEventListener('DOMContentLoaded', function () {
 
     touchpoint.style.transition = 'none';
     touchpoint.classList.remove('right-edge-touchpoint--holding', 'right-edge-touchpoint--settling');
+
+    if (gesture.edgeOnly) {
+      touchpoint.classList.remove('right-edge-touchpoint--dragging');
+      touchpoint.classList.add('right-edge-touchpoint--positioned', 'right-edge-touchpoint--edge-dragging');
+      touchpoint.dataset.dockEdge = 'right';
+      gesture.width = touchpoint.offsetWidth || start.width || shortSize;
+      gesture.height = touchpoint.offsetHeight || start.height || longSize;
+      gesture.grabOffsetY = gesture.lastY - start.top;
+      gesture.dragging = true;
+      gesture.targetEdge = 'right';
+      gesture.previewDock = normalizeDock({ edge: 'right', ratio: gesture.originalDock.ratio });
+      touchpoint.style.transition = '';
+      updateLiveDrag(gesture.lastX, gesture.lastY);
+      return;
+    }
+
+    touchpoint.classList.remove('right-edge-touchpoint--edge-dragging');
     touchpoint.classList.add('right-edge-touchpoint--positioned', 'right-edge-touchpoint--dragging');
     touchpoint.dataset.dockEdge = 'floating';
 
@@ -3250,7 +3430,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (cancel) {
       currentDock = finished.originalDock;
-      touchpoint.classList.remove('right-edge-touchpoint--dragging');
+      touchpoint.classList.remove('right-edge-touchpoint--dragging', 'right-edge-touchpoint--edge-dragging');
       restore();
       announce('Repositioning canceled.');
       return;
@@ -3259,7 +3439,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const oldRect = touchpoint.getBoundingClientRect();
     currentDock = normalizeDock(finished.previewDock || finished.originalDock);
     saveDock();
-    touchpoint.classList.remove('right-edge-touchpoint--dragging');
+    touchpoint.classList.remove('right-edge-touchpoint--dragging', 'right-edge-touchpoint--edge-dragging');
     touchpoint.classList.add('right-edge-touchpoint--settling');
     touchpoint.dataset.dockEdge = currentDock.edge;
 
@@ -3270,7 +3450,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     const startX = oldRect.left + oldRect.width / 2 - settledSize.width / 2;
     const startY = oldRect.top + oldRect.height / 2 - settledSize.height / 2;
-    setTransform(startX, startY, 1.03);
+    setTransform(startX, startY, finished.edgeOnly ? 1 : 1.03);
     void touchpoint.offsetWidth;
     touchpoint.style.transition = '';
 
@@ -3305,9 +3485,24 @@ document.addEventListener('DOMContentLoaded', function () {
     finishDrag({ cancel: true, keyboard: Boolean(gesture.keyboard) });
   }
 
+  touchpoint.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'touch') scheduleHelpTooltip();
+  });
+  touchpoint.addEventListener('pointerleave', hideHelpTooltip);
+  touchpoint.addEventListener('pointerdown', hideHelpTooltip);
+  touchpoint.addEventListener('focus', () => {
+    requestAnimationFrame(() => {
+      if (touchpoint.matches(':focus-visible')) scheduleHelpTooltip(0);
+    });
+  });
+  touchpoint.addEventListener('blur', hideHelpTooltip);
+
   touchpoint.addEventListener('pointerdown', (event) => {
     if (gesture || (event.button !== undefined && event.button !== 0) || event.isPrimary === false) return;
     if (touchpoint.classList.contains('right-edge-touchpoint--settling')) restore();
+    const startsEdgeDrag = interactionMode === 'right-edge'
+      && Boolean(event.target.closest?.('.re-edge-drag-handle'));
+    if (interactionMode === 'right-edge' && !startsEdgeDrag) return;
 
     const rect = touchpoint.getBoundingClientRect();
     gesture = {
@@ -3323,9 +3518,15 @@ document.addEventListener('DOMContentLoaded', function () {
       dragging: false,
       moved: false,
       keyboard: false,
+      edgeOnly: startsEdgeDrag,
     };
 
     try { touchpoint.setPointerCapture(event.pointerId); } catch {}
+    if (startsEdgeDrag) {
+      event.preventDefault();
+      beginDrag();
+      return;
+    }
     gesture.cueTimer = setTimeout(() => {
       if (gesture && !gesture.dragging) touchpoint.classList.add('right-edge-touchpoint--holding');
     }, HOLD_CUE_MS);
@@ -3359,8 +3560,8 @@ document.addEventListener('DOMContentLoaded', function () {
   touchpoint.addEventListener('pointerup', (event) => endPointerGesture(event, false));
   touchpoint.addEventListener('pointercancel', (event) => endPointerGesture(event, true));
 
-  // Keyboard alternative to a drag: Alt+M lifts the focused touchpoint, arrows
-  // move the same floating preview, Enter docks, and Escape restores the origin.
+  // Keyboard alternative to a drag: Alt+M lifts the focused touchpoint. Anywhere
+  // mode uses all arrows; right-edge mode accepts only Up and Down.
   touchpoint.addEventListener('keydown', (event) => {
     if (!event.altKey || event.key.toLowerCase() !== 'm' || gesture) return;
     event.preventDefault();
@@ -3379,10 +3580,32 @@ document.addEventListener('DOMContentLoaded', function () {
       dragging: false,
       moved: false,
       keyboard: true,
+      edgeOnly: interactionMode === 'right-edge',
     };
     beginDrag();
-    announce('Move mode. Use arrow keys, Enter to dock, or Escape to cancel.');
+    announce(interactionMode === 'right-edge'
+      ? 'Move mode. Use Up and Down, Enter to dock, or Escape to cancel.'
+      : 'Move mode. Use arrow keys, Enter to dock, or Escape to cancel.');
   });
+
+  // Option/Alt+P opens the right-side drawer from anywhere. KeyboardEvent.code
+  // keeps the shortcut stable on macOS, where event.key becomes “π” for ⌥P.
+  window.addEventListener('keydown', (event) => {
+    const isDrawerShortcut = event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
+      && (event.code === 'KeyP' || event.key?.toLowerCase() === 'p');
+    if (!isDrawerShortcut) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    hideHelpTooltip();
+    if (event.repeat || gesture || touchpoint.classList.contains('right-edge-touchpoint--flattening')) return;
+    const panel = document.querySelector('.drawer-panel');
+    if (panel?.classList.contains('is-open')) return;
+    touchpoint.dispatchEvent(new CustomEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      detail: { drawerShortcut: true },
+    }));
+  }, true);
 
   window.addEventListener('keydown', (event) => {
     if (!gesture?.dragging) return;
@@ -3411,6 +3634,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!delta) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    if (gesture.edgeOnly && delta[0] !== 0) return;
     const step = event.shiftKey ? 48 : 16;
     queueLiveDrag(gesture.lastX + delta[0] * step, gesture.lastY + delta[1] * step);
   }, true);
@@ -3453,7 +3677,9 @@ document.addEventListener('DOMContentLoaded', function () {
     restore,
     animateReturn,
     cancelActiveGesture,
+    setInteractionMode,
     getDock: () => ({ ...currentDock }),
+    getInteractionMode: () => interactionMode,
   };
 });
 

@@ -98,6 +98,7 @@ html, body { overflow-x: hidden; }
 .drawer-panel.is-open { transform: translateX(0); pointer-events: auto; }
 .drawer-panel[aria-hidden="true"] { pointer-events: none; }
 .drawer-panel.resizing { transition: none; }
+.drawer-panel.drawer-panel--shortcut-open { transition: none; }
 
 /* ---------- Resize handle (drag the left edge) ---------- */
 .drawer-resize-handle {
