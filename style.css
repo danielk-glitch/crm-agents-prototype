@@ -895,6 +895,13 @@ html, body { overflow-x: hidden; }
   color: var(--ai-darker);
   background: var(--drawer-tint);
 }
+.drawer-run-divider.is-update {
+  font-size: 12px;
+}
+.drawer-run-divider.is-update span {
+  font-weight: 400;
+  padding: 8px 12px;
+}
 .drawer-automation-event {
   max-width: 80%;
   align-self: flex-start;
@@ -971,14 +978,12 @@ html, body { overflow-x: hidden; }
   position: relative;
   width: min(88%, 620px);
   min-width: 0;
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
+  display: block;
   padding: 14px;
-  border: 1px solid var(--stroke);
+  border: 1px solid transparent;
   border-radius: 12px;
-  background: #F7F8F9;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(20, 20, 43, .07);
   color: var(--text-dark);
   text-align: left;
   cursor: pointer;
@@ -1010,23 +1015,6 @@ html, body { overflow-x: hidden; }
   border-color: var(--ai-light);
   box-shadow: 0 8px 24px rgba(78, 52, 132, .08);
 }
-.drawer-automation-run-message-icon {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: #fff;
-  color: var(--ai-dark);
-  font-size: 11px;
-}
-.drawer-automation-run-message.is-error .drawer-automation-run-message-icon {
-  color: var(--critical);
-}
-.drawer-automation-run-message.is-attention .drawer-automation-run-message-icon {
-  color: var(--caution-dark);
-}
 .drawer-automation-run-body {
   min-width: 0;
   display: flex;
@@ -1035,8 +1023,18 @@ html, body { overflow-x: hidden; }
 .drawer-automation-run-topline {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+}
+.drawer-automation-run-icon {
+  flex-shrink: 0;
+  color: var(--ai-dark);
+  font-size: 11px;
+}
+.drawer-automation-run-message.is-error .drawer-automation-run-icon {
+  color: var(--critical);
+}
+.drawer-automation-run-message.is-attention .drawer-automation-run-icon {
+  color: var(--caution-dark);
 }
 .drawer-automation-run-date {
   overflow: hidden;
@@ -1046,6 +1044,7 @@ html, body { overflow-x: hidden; }
   line-height: 16px;
   font-weight: 600;
   color: var(--ai-darker);
+  margin-right: auto;
 }
 .drawer-automation-run-status,
 .drawer-run-thread-status {
@@ -1068,19 +1067,12 @@ html, body { overflow-x: hidden; }
   background: var(--caution-light);
   color: var(--critical);
 }
-.drawer-automation-run-summary {
-  margin-top: 6px;
+.drawer-automation-run-detail {
+  margin-top: 8px;
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
   color: var(--text-dark);
-  text-wrap: pretty;
-}
-.drawer-automation-run-detail {
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--text);
   text-wrap: pretty;
 }
 .drawer-automation-run-footer {

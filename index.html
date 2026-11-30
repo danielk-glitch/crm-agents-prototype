@@ -726,6 +726,12 @@
                   </div>
                 </template>
 
+                <template x-if="msg.type === 'automation-update'">
+                  <div class="drawer-run-divider is-update">
+                    <span x-text="msg.label"></span>
+                  </div>
+                </template>
+
                 <template x-if="msg.type === 'automation-event'">
                   <div class="drawer-automation-event" :class="'is-' + (msg.tone || 'success')">
                     <span class="drawer-automation-event-icon" aria-hidden="true">
@@ -896,21 +902,25 @@
                           :class="{ 'is-error': item.run.status === 'error', 'is-attention': item.run.status === 'attention', 'is-selected': activeRunId === item.run.id && runThreadOpen }"
                           :aria-label="'Open run from ' + item.run.label"
                           @click="openRunThread(item.run.id)">
-                    <span class="drawer-automation-run-message-icon" aria-hidden="true"><i class="fa-solid fa-rotate"></i></span>
                     <span class="drawer-automation-run-body">
                       <span class="drawer-automation-run-topline">
+                        <span class="drawer-automation-run-icon" aria-hidden="true"><i class="fa-solid fa-rotate"></i></span>
                         <span class="drawer-automation-run-date" x-text="item.run.label"></span>
                         <span class="drawer-automation-run-status" :class="'is-' + item.run.status" x-text="item.run.statusLabel"></span>
                       </span>
-                      <span class="drawer-automation-run-summary" x-text="item.run.summary"></span>
                       <span class="drawer-automation-run-detail" x-text="item.run.detail"></span>
                       <span class="drawer-automation-run-footer">
                         <span><i class="fa-regular fa-message" aria-hidden="true"></i> <span x-text="runThreadMessageLabel(item.run)"></span></span>
-                        <span x-text="item.run.duration"></span>
                         <span class="drawer-automation-run-thread-link">Open thread <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                       </span>
                     </span>
                   </button>
+                </template>
+
+                <template x-if="item.type === 'automation-update'">
+                  <div class="drawer-run-divider is-update">
+                    <span x-text="item.label"></span>
+                  </div>
                 </template>
 
                 <template x-if="item.type === 'automation-event'">

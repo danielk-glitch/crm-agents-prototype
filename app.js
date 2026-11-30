@@ -1417,6 +1417,7 @@ function app() {
           { type: 'ai', text: 'Scheduled. The recurring trigger will run Monday through Friday at 8:00 AM. Each run will scan open buyer leads, apply your priority and exclusion rules, then add a ranked brief and any draft actions for review.' },
           { type: 'user', text: 'For future runs, always put an unanswered lender or financing question ahead of repeat listing views.' },
           { type: 'ai', text: 'Updated. Starting with the next run, unanswered financing questions will be the highest-priority signal. Completed run threads will stay unchanged.' },
+          { type: 'automation-update', label: 'Automation updated' },
         ],
         runs: [
           {
@@ -1488,6 +1489,7 @@ function app() {
           { type: 'toolcall', label: 'Open today’s queue with 6 draft follow-ups' },
           { type: 'user', text: 'For future runs, always put an unanswered lender or financing question ahead of repeat listing views.' },
           { type: 'ai', text: 'Updated. Starting with the next run, unanswered financing questions will be the highest-priority signal. The existing contact and approval rules will stay the same.' },
+          { type: 'automation-update', label: 'Automation updated' },
           { type: 'automation-event', tone: 'success', label: 'Priority rule updated', meta: 'Financing questions now rank first' },
 
           { type: 'run-divider', label: 'Monday, Aug 3 · 8:00 AM' },
@@ -1530,6 +1532,7 @@ function app() {
           { type: 'ai', text: 'Scheduled for Mondays at 9:00 AM. Each run will compare the active pipeline with the previous snapshot, classify movement and risk, then prepare proposed follow-up tasks for review.' },
           { type: 'user', text: 'Add financing deadlines that expire within 21 days to the risk rules, even if the lender milestone is currently on track.' },
           { type: 'ai', text: 'Added. Future runs will flag every financing deadline inside 21 days, then distinguish between on-track items and missing or late milestones.' },
+          { type: 'automation-update', label: 'Automation updated' },
         ],
         runs: [
           {
@@ -1586,6 +1589,7 @@ function app() {
           { type: 'toolcall', label: 'Open weekly movement report for 18 opportunities' },
           { type: 'user', text: 'Add financing deadlines that expire within 21 days to the risk rules, even if the lender milestone is currently on track.' },
           { type: 'ai', text: 'Added. Future reviews will flag every financing deadline inside 21 days, then distinguish between on-track items and missing or late milestones.' },
+          { type: 'automation-update', label: 'Automation updated' },
           { type: 'automation-event', tone: 'success', label: 'Risk rule updated', meta: '21-day financing window added' },
 
           { type: 'run-divider', label: 'Monday, Jul 20 · 9:00 AM' },
@@ -1628,6 +1632,7 @@ function app() {
           { type: 'ai', text: 'Active. I will watch listing status changes and create a separate run thread for every launch.' },
           { type: 'user', text: 'Include a seller update in future launches.' },
           { type: 'ai', text: 'Added. The seller update will be drafted with the team alert on the next trigger. Existing launch threads will stay unchanged.' },
+          { type: 'automation-update', label: 'Automation updated' },
         ],
         runs: [
           {
@@ -1668,6 +1673,7 @@ function app() {
           { type: 'toolcall', label: 'Created launch checklist for 1847 Maple Ridge Dr' },
           { type: 'user', text: 'Include a seller update in future launches.' },
           { type: 'ai', text: 'Added. The seller update will be drafted with the team alert on the next trigger.' },
+          { type: 'automation-update', label: 'Automation updated' },
         ],
       },
       'automation-price-drop': {
